@@ -1,7 +1,6 @@
 package me.Fupery.ArtMap.api.Utils;
 
 import java.util.Arrays;
-
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
@@ -13,26 +12,7 @@ public class Version implements Comparable<Version> {
     private final int[] numbers;
 
     public Version(Plugin plugin) {
-        String[] strings = plugin.getDescription().getVersion().split("\\.");
-        
-        int[] numbers = new int[strings.length];
-        for (int i = 0; i < strings.length; i++) {
-            //chop anything like -SNAPSHOT off the version number.
-            String str = strings[i];
-            if(str.contains("-")) {
-                str = str.substring(0, str.indexOf('-'));
-            }
-            //also wierdness like version: "7.0.0;02b731f"
-            if(str.contains(";")) {
-                str = str.substring(0, str.indexOf(';'));
-            }
-            //and this "7.0.4+f7ff984"
-            if(str.contains("+")) {
-                str = str.substring(0, str.indexOf('+'));
-            }
-            numbers[i] = Integer.parseInt(str);
-        }
-        this.numbers = numbers;
+        this.numbers = parseNumbers(plugin.getDescription().getVersion());
     }
 
     public Version(int... numbers) {
@@ -50,12 +30,36 @@ public class Version implements Comparable<Version> {
      * @return Version Version specific wrapper.
      */
     public static Version getBukkitVersion(String bukkit) {
-        String[] ver = bukkit.substring(0, bukkit.indexOf('-')).split("\\.");
-        int[] verNumbers = new int[ver.length];
-        for (int i = 0; i < ver.length; i++) {
-            verNumbers[i] = Integer.parseInt(ver[i]);
+        return new Version(parseNumbers(bukkit));
+    }
+
+    /**
+     * Parse the leading numeric dot-segments of a version string, stopping at the
+     * first non-numeric segment. Handles suffixes like "1.13.2-R0.1-SNAPSHOT",
+     * "7.0.0;02b731f", "7.0.4+f7ff984", bare commit hashes "f7652b23", and
+     * Paper's "26.1.2.build.72-stable".
+     */
+    private static int[] parseNumbers(String version) {
+        //chop -R0.1-SNAPSHOT / ;hash / +hash style suffixes off the string
+        for (char sep : new char[] {'-', ';', '+'}) {
+            int idx = version.indexOf(sep);
+            if (idx >= 0) {
+                version = version.substring(0, idx);
+            }
         }
-        return new Version(verNumbers);
+        String[] strings = version.split("\\.");
+        int[] numbers = new int[strings.length];
+        int parsed = 0;
+        for (String str : strings) {
+            try {
+                numbers[parsed] = Integer.parseInt(str);
+                parsed++;
+            } catch (NumberFormatException e) {
+                //non-numeric segment like "build" or a commit hash, stop here
+                break;
+            }
+        }
+        return (parsed == numbers.length) ? numbers : Arrays.copyOf(numbers, parsed);
     }
 
     @Override

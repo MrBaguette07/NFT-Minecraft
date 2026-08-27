@@ -7,13 +7,15 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import me.Fupery.ArtMap.api.IArtMap;
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.TextComponent;
 
 
 public enum Lang implements LangSet<String> {
 
     COMMAND_SAVE, COMMAND_DELETE, COMMAND_PREVIEW, COMMAND_RESTORE, COMMAND_BACKUP, COMMAND_LOOKUP, COMMAND_EXPORT, COMMAND_IMPORT, COMMAND_REPAIR, HELP, GENERIC_ERROR, SAVE_USAGE,
-    SAVE_SUCCESS, SAVE_FAILURE, DELETED, PREVIEWING, NEED_CANVAS, NO_CONSOLE, PLAYER_NOT_FOUND, NO_PERM, NOT_RIDING_EASEL, NOT_YOUR_EASEL, REPAIR_USAGE,
-    BREAK_CANVAS, MAP_NOT_FOUND, NO_ARTWORKS, NO_CRAFT_PERM, BAD_TITLE, TITLE_USED, EMPTY_HAND_PREVIEW, SAVE_ARTWORK, SAVE_ARTWORK_2, 
+    SAVE_SUCCESS, SAVE_FAILURE, DELETED, DELETE_USAGE, PREVIEWING, NEED_CANVAS, NO_CONSOLE, PLAYER_NOT_FOUND, NO_PERM, NOT_RIDING_EASEL, NOT_YOUR_EASEL, REPAIR_USAGE, ERROR_ON_EASEL,
+    BREAK_CANVAS, MAP_NOT_FOUND, NO_ARTWORKS, NO_CRAFT_PERM, BAD_TITLE, MISSING_TITLE, TITLE_USED, EMPTY_HAND_PREVIEW, SAVE_ARTWORK, SAVE_ARTWORK_2, 
     INVALID_DATA_TABLES, CANNOT_BUILD_DATABASE, MAP_ID_MISSING, RESTORED_SUCCESSFULY, BUTTON_CLICK, BUTTON_CLOSE, BUTTON_BACK, RECIPE_BUTTON, RECIPE_PLAYER_MAP_COPY, RECIPE_PLAYER_MAP_COPY_MISSING,
     ADMIN_RECIPE, RECIPE_HELP, RECIPE_EASEL_NAME, RECIPE_CANVAS_NAME, RECIPE_PAINT_BRUSH_NAME, RECIPE_ARTWORK_ARTIST, BUTTON_RENAME_NAME, BUTTON_DELETE_NAME, 
     BUTTON_ACCEPT_NAME, BUTTON_RENAME_TEXT, BUTTON_DELETE_TEXT, BUTTON_ACCEPT_TEXT, RENAMED, TITLE_QUESTION, PAINTBRUSH_GROUND, PAINTBRUSH_FORCED, PAINTBRUSH_DISABLED,
@@ -117,7 +119,12 @@ public enum Lang implements LangSet<String> {
                 if(messages.length>1) {
                     p.sendTitle(messages[0], messages[1], 20, 40 , 20);
                 } else {
-                    p.sendTitle("Skylord NFT", messages[0], 20, 40 , 20);
+                    //if the string is blank don't print anything
+                    if(messages[0].isEmpty()) {
+                        return;
+                    }
+                    p.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(messages[0]));
+                    //p.sendTitle("Skylord NFT", messages[0], 20, 40 , 20);
                 }
             }
         }

@@ -1,0 +1,50 @@
+name: Peintures
+main: me.Fupery.ArtMap.ArtMap
+version: ${project.version}
+description: ${project.description}
+depend: [ProtocolLib]
+softdepend: [WorldGuard, Factions, Denizen, GriefPrevention, RedProtect, Landlord, iDisguise, ASkyBlock, Residence, MarriageMaster, PlotSquared, Essentials, BentoBox, CMI, GriefDefender]
+author: [Wispoffates,(Original) Fupery]
+api-version: 1.13
+
+commands:
+  peintures:
+      aliases: [peinture, tableaux]
+      usage:  |
+        <command> save <titre> : Sauvegarder votre peinture
+        <command> clear : Effacer la peinture sur un chevalet 
+        <command> delete <titre> : Supprimer votre peinture
+        <command> preview <titre> : Apercu d'une peinture
+        <command> help : Afficher l'aide
+        <command> reload : Recharger la configuration
+        <command> give <player> <easel|canvas|artwork:<title>> <amount> : Donner des items Peintures a un joueur
+
+permissions:
+  peintures.region.member:
+    description: Allows players to place/break easels in regions that they are a member of, but DO NOT own.
+    default: op
+
+  peintures.menu:
+    description: Allows players to open the ArtMap menu
+    default: true
+
+  peintures.artist:
+    description: Allows players to paint, and place/break easels in any region they own, or are a member of.
+    children:
+      peintures.region.member: true
+    default: op
+
+  peintures.artkit:
+    description: Gives players a kit of art supplies while they use an easel
+    default: op
+
+  peintures.admin:
+    description: Allows administrative commands
+    children:
+      peintures.artist: true
+      peintures.artkit: true
+    default: op
+
+  peintures.prevent.afk:
+    description: Player will not be kicked for being AFK at easel. Supports Eseentials and CMI.
+    default: false

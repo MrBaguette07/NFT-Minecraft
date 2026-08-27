@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xmlns="http://maven.apache.org/POM/4.0.0" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	xmlns="http://maven.apache.org/POM/4.0.0"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.gitlab.blockstack</groupId>
 	<artifactId>ArtMap-parent</artifactId>
-	<version>3.9.7</version>
-	<description>Make pixel art!</description>
+	<version>3.9.24</version>
+	<description>Peintures</description>
 	<packaging>pom</packaging>
 
-    <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-    </properties>
+	<properties>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<maven.compiler.source>17</maven.compiler.source>
+		<maven.compiler.target>17</maven.compiler.target>
+	</properties>
 
 	<modules>
 		<module>api</module>
@@ -21,6 +22,7 @@
 		<module>compatibility/Spigot_1_14</module>
 		<module>compatibility/Spigot_1_16</module>
 		<module>compatibility/Spigot_1_18</module>
+		<module>compatibility/Spigot_1_20_2</module>
 		<!-- plugin compatibility -->
 		<module>compatibility/ASkyBlock</module>
 		<module>compatibility/BentoBox</module>
@@ -32,6 +34,8 @@
 		<module>compatibility/MarriageMaster</module>
 		<module>compatibility/PlotSquared4</module>
 		<module>compatibility/PlotSquared5</module>
+		<module>compatibility/PlotSquared6</module>
+		<module>compatibility/PlotSquared7</module>
 		<module>compatibility/RedProtect</module>
 		<module>compatibility/Residence</module>
 		<module>compatibility/SabreFactions</module>
@@ -53,20 +57,15 @@
 		</repository>
 		<repository>
 			<id>dmulloy2-repo</id>
-			<url>https://repo.dmulloy2.net/nexus/repository/public/</url>
+			<url>https://repo.dmulloy2.net/repository/public/</url>
 		</repository>
 		<repository>
 			<id>jitpack.io</id>
 			<url>https://jitpack.io</url>
 		</repository>
-		<!-- iDisguise -->
-		<repository>
-			<id>robingrether-repo</id>
-			<url>https://www.robingrether.de/mc/repo</url>
-		</repository>
 		<repository>
 			<id>citizen</id>
-			<url>https://repo.citizensnpcs.co</url>
+			<url>https://maven.citizensnpcs.co/repo</url>
 		</repository>
 		<repository>
 			<id>codemc-repo</id>
@@ -81,13 +80,17 @@
 			<name>Mojang's Repository</name>
 			<url>https://libraries.minecraft.net/</url>
 		</repository>
+		<repository>
+			<id>mvn-wesjd-net</id>
+			<url>https://mvn.wesjd.net/</url>
+		</repository>
 	</repositories>
 
 	<dependencies>
 		<dependency>
 			<groupId>javax.validation</groupId>
 			<artifactId>validation-api</artifactId>
-			<version>1.1.0.Final</version>
+			<version>2.0.1.Final</version>
 		</dependency>
 	</dependencies>
 
@@ -96,10 +99,35 @@
 			<dependency>
 				<groupId>com.gitlab.blockstack</groupId>
 				<artifactId>ArtMap-api</artifactId>
-				<version>3.9.7</version>
+				<version>3.9.24</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-enforcer-plugin</artifactId>
+				<version>3.6.2</version>
+				<executions>
+					<execution>
+						<id>enforce-maven</id>
+						<goals>
+							<goal>enforce</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<requireMavenVersion>
+									<version>3.8</version>
+								</requireMavenVersion>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
 
 	<scm>
 		<url>https://gitlab.com/BlockStack/ArtMap</url>

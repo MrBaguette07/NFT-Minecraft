@@ -1,0 +1,320 @@
+#----------------------------------------------------------------------------------------------#
+#                                     Peintures - fichier de langue                                     #
+#----------------------------------------------------------------------------------------------#
+#
+# Replace the strings below
+# It is recommended you Faites a yaml-sensitive editor like notepad++ to edit this file
+#
+# EXAMPLE: “Replace me with a translation!”
+#
+# Any time you see '%s' - this is a special character that will be replaced with a word.
+# For example, if an artist saves an artwork named "Art", then "Successfully saved '%s'"
+# will become "Successfully saved Art".
+# So any time you see '%s', don't change it! Just change the words around it.
+#
+# Any time you see "/peintures", leave that unchanged as well (this is the help command)
+#
+# Any time you see § next to a number or letter (something like §a or §2), this is a colour code
+
+#---------------------------------------[Player Messages]---------------------------------------#
+COMMAND_SAVE: "sauvegarder"
+COMMAND_DELETE: "supprimer"
+COMMAND_PREVIEW: "aperçu"
+COMMAND_RESTORE: "restaurer"
+COMMAND_BACKUP: "sauvegarde"
+COMMAND_LOOKUP: "chercher"
+COMMAND_EXPORT: "exporter"
+COMMAND_IMPORT: "importer"
+COMMAND_REPAIR: "réparer"
+COMMAND_CLEAR: "nettoyer"
+HELP: "§fFaites §e/peintures help §fpour voir la liste des commandes."
+SAVE_USAGE: "§fFaites §e/peintures save <titre> §fpour sauvegarder vos créations."
+SAVE_SUCCESS: "§fVous avez bien sauvegardé §e'%s'§f !"
+SAVE_FAILURE: "§cErreur dans la sauvegarde de §e'%s'§f. L'oeuvre doit avoir un nom unique !"
+EASEL_HELP: "§fClic droit pour peindre, Shift + clic droit pour casser le chevalet."
+REPAIR_USAGE: "§fFaites §e/peintures repair <-scan|-repair> [ID|Name|-all]§f tenter de réparer une oeuvre vierge."
+PAINTING: "§bCliquez sur la toile avec des colorants pour peindre."
+DELETED: "§fVous avez bien supprimé '%s'."
+PREVIEWING: "§fApercu de la peinture '%s'."
+NO_CONSOLE: "§cCette commande est seulement possible en tant que joueur."
+PLAYER_NOT_FOUND: "§cLe joueur '%s' est introuvable."
+INVALID_POS: "§4Vous ne pouvez pas placer un chevalet ici !"
+NO_PERM: "§fPeintures > Commande inconnue."
+NO_PERM_ACTION: "§4Vous n'avez pas la permission"
+ELSE_USING: "§cQuelqu'un d'autre utilise cette toile !"
+PAINTBRUSH_GROUND: "§cTu ne devrais pas jeter ton pinceau par terre comme ça !"
+NOT_RIDING_EASEL: "§cTu dois être assis à ton chevalet pour faire ça."
+NEED_CANVAS: "§cPlacez une toile sur le chevalet à peindre."
+NOT_YOUR_EASEL: "§cVous ne pouvez pas détruire l'oeuvre de %s !"
+BREAK_CANVAS: "Faites /peintures break pour casser votre chevalet et effacer l'oeuvre d'art."
+MAP_NOT_FOUND: "§cL'oeuvre '%s' est introuvable."
+NO_ARTWORKS: "§cIl n'y a actuellement aucune oeuvre enregistrée !"
+NO_EDIT_PERM: "§cVous ne pouvez pas modifier les oeuvres des autres joueurs"
+NO_CRAFT_PERM: "§cVous ne pouvez pas copier les oeuvres d'autres joueurs"
+BAD_TITLE: "§cTitre invalide. Les titres doivent comporter entre 3 et 16 caractères et être composés uniquement de lettres et de chiffres."
+TITLE_USED: "§cDésolé, ce titre est déjà utilisé."
+EMPTY_HAND_PREVIEW: "§cVous devez avoir une main vide pour prévisualiser."
+INVALID_DATA_TABLES: "§cTables de données non valides, le plugin Peintures ne peut pas être initialisé."
+CANNOT_BUILD_DATABASE: "§cErreur lors de la création de la base de données Peintures - le plugin sera désactivé."
+MAP_ID_MISSING: "§cIdentifiant d'oeuvre manquant, attribution d'un nouvel identifiant !"
+RESTORED_SUCCESSFULY: "§fRestauré avec succès %s avec comme ID %s!" #The first %s will be the name of an artwork, the second is its id.
+SAVE_ARTWORK: "§4Veuillez d'abord enregistrer votre oeuvre !"
+SAVE_ARTWORK_2: "§4ou Faites '/peintures break' assis devant le chevalet si vous êtes sûr de vouloir détruire l'oeuvre d'art."
+GENERIC_ERROR: "§cDésolé, une erreur s'est produite contactez un administrateur du serveur."
+PAINTBRUSH_FORCED: "§4Veuillez utiliser le pinceau pour sauvegarder !"
+PAINTBRUSH_DISABLED: "§4L'enregistrement avec le pinceau est désactivé. Faites /peintures save <titre> !"
+
+#---------------------------------------[Search]------------------------------------------#
+SEARCH_USAGE: "§fFaites §e/peintures search [--mine|--player <nom du joueur>] <titre> §frechercher des oeuvres d'art."
+SEARCH_PREVIEW_BUTTON: "Aperçu"
+SEARCH_PREVIEW_HOVER: "Cliquez pour prévisualiser l'oeuvre."
+SEARCH_GIVE_BUTTON: "Donner"
+SEARCH_GIVE_HOVER: "Cliquez pour recevoir une copie de l'oeuvre."
+SEARCH_ARTIST_HOVER: "Cliquez pour rechercher un artiste."
+SEARCH_ARTISTS: "Artistes trouvés"
+SEARCH_ARTWORKS: "Oeuvres trouvées"
+SEARCH_TITLE: "Recherche d'art"
+SEARCH_PAGE: "Page"
+SEARCH_PAGE_SEPERATOR: " de " #spaces before and after matter
+SEARCH_BY: " par " #spaces before and after matter
+
+#---------------------------------------[Help menu]---------------------------------------#
+#Menu titles
+MENU_HEADER: "Peintures"  #This can be changed but must exist and be unique or the menus will break.
+MENU_RECIPE: "Choisissez une recette"
+MENU_ARTIST: "Cliquez sur un artiste"
+MENU_ARTWORKS: "%s" # '%s' will be replaced by the player's name
+MENU_ARTWORK: "Oeuvre %s"
+RECIPE_HEADER: "Recette pour §a[%s]"
+MENU_DYES: "Teintures pour la peinture"
+MENU_HELP: ""
+MENU_TOOLS: "Survolez pour plus d'infos" #Hover over a tool to view how it is used
+MENU_DELETE: "Confirmation de la suppression"
+
+BUTTON_CLICK: "Clique pour voir"
+BUTTON_DELETE_NAME: "Supprimer"
+BUTTON_DELETE_TEXT: "Cliquer dessus supprimera toutes les copies de l'oeuvre d'art dans le monde !"
+BUTTON_RENAME_NAME: "Renommer"
+BUTTON_RENAME_TEXT: "Cliquez pour renommer"
+BUTTON_ACCEPT_NAME: "Accepter"
+BUTTON_ACCEPT_TEXT: "Cliquez pour accepter"
+TITLE_QUESTION: "Titre ?"
+RENAMED: "Renommée"
+BUTTON_CLOSE: "Fermer" #close the menu
+BUTTON_BACK: "Retour" #go back to previous page
+RECIPE_BUTTON: "Clic gauche pour voir la recette"
+ADMIN_RECIPE: "Faites un clic droit pour obtenir l'item"
+RECIPE_PLAYER_MAP_COPY: "Faites un clic droit pour obtenir une copie de votre oeuvre. Cela utilisera une carte vide de votre inventaire."
+RECIPE_PLAYER_MAP_COPY_MISSING: "§4Vous n'avez pas de carte vide dans votre inventaire !"
+RECIPE_HELP: "§e/peintures §fpour de l'aide"
+RECIPE_EASEL_NAME: "§eChevalet"
+RECIPE_CANVAS_NAME: "§fToile"
+RECIPE_PAINT_BRUSH_NAME: "§e•§fSauvegarder§e•"
+RECIPE_ARTWORK_ARTIST: "par %s" # '%s' is replaced with the name of the artist who created this artwork
+
+ITEM_NAME_PAINTBUCKET: "§e•§fFill§e•"
+ITEM_NAME_COMPASS: "§e•§fRotate§e•"
+ITEM_NAME_FEATHER: "§e•§fTint§e•"
+ITEM_NAME_COAL: "§e•§fShade§e•"
+ITEM_NAKE_FEATHER: "Feather"
+ITEM_NAME_SPONGE: "§e•§fEyedropper§e•"
+ITEM_SPONGE_MESSAGE: "Picked up Dye colour"
+ARTKIT_NEXT: "Suivant"
+ARTKIT_PREV: "Précédent"
+#---------------------------------------[Menu Buttons]---------------------------------------#
+HELP_GETTING_STARTED:
+  - "§f⊱§eGetting Started§f⊰"
+  - "§3❉§b§oBienvenue dans les Peintures !§3❉"
+  - ""
+  - "§a1§2. §7Craft yourself an §fEasel,"
+  - "    §fCanvas, §7 and §fPaint Brush §7."
+  - "§a2§2. §7Placez le chevalet et posez votre toile §7dessus."
+  - "§a3§2. §7Click the Canvas with §2Dyes §7&" 
+  - "   §3Outils §7pour peindre."
+  - "§a4§2. §7When you're finished," 
+  - "   §7Utilisez le §fPinceau §7pour sauvegarder§7."
+  - "   §7ou faites §f/peintures save §7pour sauvegarder§7."
+  - ""
+  - "§a§oConsultez les autres onglets de ce menu pour"
+  - "§a§oplus d'infos sur les recettes, outils et couleurs."
+HELP_RECIPES:
+  - "§f⊱§eRecipes§f⊰"
+  - "§7Voir les recettes de fabrication de tous"
+  - "§7les objets necessaires pour peindre."
+  - "§a✸§2§oCliquez pour voir§a✸"
+HELP_TOOLS:
+  - "§f⊱§eTools§f⊰"
+  - "§7Voir tous les outils que vous"
+  - "§7pouvez utiliser pour vous aider a peindre."
+  - "§a✸§2§oCliquez pour voir§a✸"
+HELP_DYES:
+  - "§f⊱§eDyes§f⊰"
+  - "§7Voir toutes les couleurs"
+  - "§7avec lesquelles vous pouvez peindre."
+  - "§a✸§2§oCliquez pour voir§a✸"
+HELP_LIST:
+  - "§f⊱§eArtworks§f⊰"
+  - "§3✺§b§oVoir les peintures§3✺"
+  - "§7Voir vos peintures ou celles des"
+  - "§7players' work grouped by artist."
+  - "§a✸§2§oCliquez pour voir§a✸"
+HELP_CLOSE:
+  - "§f⊱§eBack§f⊰"
+  - "§4﴾§cClose Menu§4﴿"
+INFO_DYES:
+  - "§f⊱§eDye Colours§f⊰"
+  - "§7Cliquez votre toile avec l'une de ces"
+  - "§7couleurs pour peindre."
+  - ""
+  - "§a• §7§oClic-Gauche pour dessiner des pixels"
+  - "§a• §7§oClic-Droit pour dessiner des lignes"
+  - ""
+  - "§b§oSurvolez les objets pour plus d'infos."
+INFO_RECIPES:
+  - "§f⊱§eAide recettes§f⊰"
+  - "§7Fabriquez une peinture avec une §fcarte vierge"
+  - "§7pour en faire une copie. Seul l'auteur"
+  - "§7original de la peinture pourra en"
+  - "§7make copies."
+  - "§b§oSurvolez les objets pour plus d'infos."
+INFO_TOOLS:
+  - "§f⊱§bAide outils§f⊰"
+  - "§7Vous pouvez utiliser ces objets avec"
+  - "§aCouleurs §7pour vous aider a peindre."
+  - "§b§oSurvolez les objets pour plus d'infos."
+TOOL_DYE:
+  - "§f⊱§bCouleurs§f⊰"
+  - " §7Clic-Gauche pour dessiner des pixels"
+  - " §7Clic-Droit pour dessiner des lignes"
+  - "§a✸§2§oCliquez pour voir§a✸"
+TOOL_PAINTBUCKET:
+  - "§b§oSeau"
+  - "§7Clic-Gauche pour remplir une zone de"
+  - "§7la toile avec la couleur dans votre"
+  - "§7main secondaire."
+  - "§7Clic-Droit pour annuler le remplissage."
+TOOL_COAL:
+  - "§b§oCharbon"
+  - "§7Clic-Gauche pour assombrir des pixels."
+  - "§7Clic-Droit pour assombrir des lignes."
+TOOL_FEATHER:
+  - "§b§oPlume"
+  - "§7Clic-Gauche pour eclaircir des pixels."
+  - "§7Clic-Droit pour eclaircir des lignes."
+TOOL_COMPASS:
+  - "§b§oBoussole"
+  - "§7Clic-Gauche pour retourner horizontalement."
+  - "§7Clic-Droit pour retourner verticalement."
+TOOL_SPONGE:
+  - "§b§oEponge"
+  - "§7Clic-Gauche pour prelever une couleur."
+  - "§7Clic-Droit pour peindre avec la couleur."
+RECIPE_EASEL:
+  - "§7Utilisez ce chevalet"
+  - "§7pour créer vos oeuvres."
+  - ""
+  - "§eClic-Droit §fpour le placer"
+  - "§e/peintures break §fpour le casser"
+  - ""
+  - "§cCasser le chevalet va"
+  - "§csupprimer votre oeuvre !"
+  - "§cSauvegardez votre oeuvre avant !"
+RECIPE_CANVAS:
+  - "§7Placez le dans un §eChevalet"
+  - "§7pour commencer à créer l'oeuvre."
+RECIPE_PAINT_BRUSH:
+  - "§b§oPinceau"
+  - "§7Asseyez-vous a un §aChevalet §7et"
+  - "§aToile §7pour sauvegarder une peinture."
+CONSOLE_HELP:
+  - "§3---------------------------------§b[Peintures] §fConsole Commands:§3---------------------------------"
+  - "§fFaites §e/peintures §b §fpour ouvrir l'aide."
+  - "§fFaites §e/peintures save <titre> §b §fpour sauvegarder une peinture."
+  - "§fFaites §e/peintures search [--mine|--player <joueur>] <titre> §fpour chercher une peinture."
+#-------------------------------------------[Dye Names]-------------------------------------------#
+DYE_BLACK: "Noir"
+DYE_RED: "Rouge"
+DYE_GREEN: "Vert"
+DYE_BROWN: "Marron"
+DYE_BLUE: "Bleu"
+DYE_PURPLE: "Violet"
+DYE_CYAN: "Cyan"
+DYE_SILVER: "Argent"
+DYE_GRAY: "Gris"
+DYE_PINK: "Rose"
+DYE_LIME: "Vert clair"
+DYE_YELLOW: "Jaune"
+DYE_LIGHT_BLUE: "Bleu clair"
+DYE_MAGENTA: "Magenta"
+DYE_ORANGE: "Orange"
+DYE_WHITE: "Blanc"
+DYE_CREAM: "Creme"
+DYE_COFFEE: "Cafe"
+DYE_GRAPHITE: "Graphite"
+DYE_GUNPOWDER: "Poudre a canon"
+DYE_MAROON: "Bordeaux"
+DYE_AQUA: "Turquoise"
+DYE_GRASS: "Herbe"
+DYE_GOLD: "Or"
+DYE_VOID: "Transparent"
+DYE_COAL: "Ombre"
+DYE_FEATHER: "Teinte"
+DYE_ICE: "Bleu glace"
+DYE_LEAVES: "Vert feuille"
+DYE_SNOW: "Blanc neige"
+DYE_LIGHT_GRAY: "Gris clair"
+DYE_STONE: "Gris ghast"
+DYE_BRICK: "Rouge brique"
+DYE_LAPIS: "Bleu profond"
+DYE_EMERALD: "Vert emeraude"
+DYE_LIGHT_WOOD: "Brun caramel"
+DYE_WATER: "Bleu eau"
+DYE_DARK_WOOD: "Brun bois"
+DYE_WHITE_TERRACOTTA: "Blanc coquille" 
+DYE_ORANGE_TERRACOTTA: "Orange brule" 
+DYE_MAGENTA_TERRACOTTA: "Rouge betterave" 
+DYE_LIGHT_BLUE_TERRACOTTA: "Violet lavande" 
+DYE_YELLOW_TERRACOTTA: "Jaune pierre lumineuse"
+DYE_LIME_TERRACOTTA: "Vert slime"
+DYE_PINK_TERRACOTTA: "Rouge brique brun"
+DYE_GRAY_TERRACOTTA: "Brun chocolat noir" 
+DYE_LIGHT_GRAY_TERRACOTTA: "Brun champignon"
+DYE_CYAN_TERRACOTTA: "Gris fer"
+DYE_PURPLE_TERRACOTTA: "Violet chorus"
+DYE_BLUE_TERRACOTTA: "Violet prune"
+DYE_BROWN_TERRACOTTA: "Brun podzol" 
+DYE_GREEN_TERRACOTTA: "Vert moisi" 
+DYE_RED_TERRACOTTA: "Rouge pomme"
+DYE_BLACK_TERRACOTTA: "Brun presque noir"
+DYE_CRIMSON_NYLIUM: "Nylium carmin"
+DYE_CRIMSON_STEM: "Tige carmin"
+DYE_CRIMSON_HYPHAE: "Hyphes carmin"
+DYE_WARPNED_NYLIUM: "Nylium biscornu"
+DYE_WARPED_STEM: "Tige biscornue"
+DYE_WARPED_HYPHAE: "Hyphes biscornues"
+DYE_WARPED_WART_BLOCK: "Verrues biscornues"
+DYE_DEEPSLATE: "Ardoise taillee"
+DYE_RAW_IRON: "Fer brut"
+DYE_GLOW_LICHEN: "Lichen lumineux"
+
+#-------------------------------------[Artwork Title Filter]-------------------------------------#
+#Words in the following list are filtered from artwork titles:
+#
+#You can disable title filtering by setting "swearFilter: false" in your config.yml
+#
+#Filtered words Faites Regex expressions - you can build and test Regex at [http://regexr.com]
+#You can also add normal words to the list, but note that non-regex words can be easily avoided by players
+ILLEGAL_EXPRESSIONS:
+  - "\\b(f+(\\W|\\d|_)*u+(\\W|\\d|_)*c+(\\W|\\d|_)*k+(\\W|\\d|_)*)"
+  - "\\b(s+(\\W|\\d|_)*h+(\\W|\\d|_)*i+(\\W|\\d|_)*t+(\\W|\\d|_)*)"
+  - "\\b(c+(\\W|\\d|_)*u+(\\W|\\d|_)*n+(\\W|\\d|_)*t+(\\W|\\d|_)*)"
+  - "\\b(r+(\\W|\\d|_)*a+(\\W|\\d|_)*p+(\\W|\\d|_)*(((e+(\\W|\\d|_)*))|i+s+t+))"
+  - "\\b(n+(\\W|\\d|_)*i+(\\W|\\d|_)*g+(\\W|\\d|_)*g+(\\W|\\d|_)*(e+(\\W|\\d|_)*r+(\\W|\\d|_)*|a+))"
+  - "\\b(w+(\\W|\\d|_)*h+(\\W|\\d|_)*o+(\\W|\\d|_)*r+(\\W|\\d|_)*e+(\\W|\\d|_)*)"
+  - "\\b(s+(\\W|\\d|_)*l+(\\W|\\d|_)*u+(\\W|\\d|_)*t+(\\W|\\d|_)*)"
+  - "\\b(f+(\\W|\\d|_)*a+(\\W|\\d|_)*g+(\\W|\\d|_)*g+(\\W|\\d|_)*o+(\\W|\\d|_)*t+(\\W|\\d|_)*)"
+# RECIPE_PLAYER_MAP_COPY: "Right click to get item.  Will Faites one empty map!"
+# RECIPE_PLAYER_MAP_COPY_MISSING: "You do not have an empty map to create a copy!"
+MISSING_TITLE: "§cVous devez indiquer un titre."
+DELETE_USAGE: "§6Faites §e/peintures delete <titre> §6pour supprimer votre peinture."
+ERROR_ON_EASEL: "§cUne carte corrompue est sur le chevalet. Cassez le chevalet pour pouvoir repeindre."
