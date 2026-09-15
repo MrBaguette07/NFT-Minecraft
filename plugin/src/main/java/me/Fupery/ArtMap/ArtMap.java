@@ -23,6 +23,8 @@ import org.bukkit.plugin.java.JavaPluginLoader;
 import me.Fupery.ArtMap.Command.CommandHandler;
 import me.Fupery.ArtMap.Compatibility.CompatibilityManager;
 import me.Fupery.ArtMap.Easel.Easel;
+import me.Fupery.ArtMap.Easel.EaselOwnership;
+import me.Fupery.ArtMap.IO.Redis.RedisSync;
 import me.Fupery.ArtMap.Heads.HeadsCache;
 import me.Fupery.ArtMap.IO.PixelTableManager;
 import me.Fupery.ArtMap.IO.Database.Database;
@@ -62,6 +64,8 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 	private Reflection reflection;
 	private HeadsCache headsCache;
 	private final ConcurrentMap<Location, Easel> easels;
+	private EaselOwnership easelOwnership;
+	private RedisSync redisSync;
 	private Palette dyePalette;
 	private boolean recipesLoaded = false;
 	private boolean dbUpgradeNeeded;
@@ -130,6 +134,20 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 		return this.easels;
 	}
 
+	/**
+	 * @return La table des proprietaires de chevalets.
+	 */
+	public EaselOwnership getEaselOwnership() {
+		return this.easelOwnership;
+	}
+
+	/**
+	 * @return La synchronisation Redis, ou null si elle est desactivee.
+	 */
+	public RedisSync getRedisSync() {
+		return this.redisSync;
+	}
+
 	public PixelTableManager getPixelTable() {
 		return this.pixelTable;
 	}
@@ -161,6 +179,7 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 	public void onEnable() {
 		try {
 			pluginInstance = this;
+			migrerAncienDossier();
 			saveDefaultConfig();
 			config = new Configuration(this);
 			Lang.load(this, config);
@@ -198,6 +217,8 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 			}
 			// load the artist button cache
 			headsCache = new HeadsCache(this);
+			easelOwnership = new EaselOwnership(getDataFolder());
+			redisSync = RedisSync.create(this, config);
 		} catch( Exception e ) {
 			getLogger().log(Level.SEVERE,"Failure",e);
 			getPluginLoader().disablePlugin(this);
@@ -210,10 +231,63 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 		artistHandler.stop();
 		menuHandler.closeAll();
 		eventManager.unregisterAll();
+		if (redisSync != null) {
+			redisSync.close();
+			redisSync = null;
+		}
+		if (easelOwnership != null) {
+			easelOwnership.save();
+		}
 		database.close();
 //        recipeLoader.unloadRecipes();
 		reloadConfig();
 		pluginInstance = null;
+	}
+
+	/**
+	 * Recupere les donnees des anciens noms de plugin.
+	 *
+	 * Bukkit derive le dossier de donnees du champ 'name' de plugin.yml. Ce nom
+	 * ayant change (SkylordNFT, puis ArtMap, vers Peintures), un demarrage sans
+	 * migration repartirait d'une base vide et toutes les oeuvres sembleraient
+	 * perdues. On deplace donc l'ancien dossier au premier lancement.
+	 */
+	private void migrerAncienDossier() {
+		File dossierActuel = getDataFolder();
+		// Un dossier deja peuple signifie que la migration a eu lieu.
+		if (dossierActuel.isDirectory()) {
+			String[] contenu = dossierActuel.list();
+			if (contenu != null && contenu.length > 0) {
+				return;
+			}
+		}
+		File parent = dossierActuel.getParentFile();
+		if (parent == null) {
+			return;
+		}
+		for (String ancienNom : new String[] { "SkylordNFT", "SkylordPeinture", "ArtMap" }) {
+			File ancien = new File(parent, ancienNom);
+			if (!ancien.isDirectory() || ancien.equals(dossierActuel)) {
+				continue;
+			}
+			// Le dossier cible existe mais est vide (verifie plus haut) : le
+			// retirer pour que renameTo puisse aboutir. delete() echoue sur un
+			// repertoire non vide, aucune donnee ne peut donc etre perdue ici.
+			if (dossierActuel.isDirectory() && !dossierActuel.delete()) {
+				getLogger().warning("Impossible de liberer le dossier " + dossierActuel.getName()
+						+ ", migration abandonnee. Les donnees de plugins/" + ancienNom + " restent intactes.");
+				return;
+			}
+			if (ancien.renameTo(dossierActuel)) {
+				getLogger().info("Donnees migrees depuis plugins/" + ancienNom + " vers plugins/"
+						+ dossierActuel.getName() + " (oeuvres et configuration conservees).");
+			} else {
+				getLogger().severe("Impossible de migrer plugins/" + ancienNom + " vers plugins/"
+						+ dossierActuel.getName() + ". Renommez le dossier manuellement AVANT de redemarrer,"
+						+ " sinon les oeuvres existantes ne seront pas visibles.");
+			}
+			return;
+		}
 	}
 
 	private boolean checkIfDatabaseUpgradeNeeded() {
