@@ -24,6 +24,7 @@ import me.Fupery.ArtMap.Recipe.ArtMaterial;
 import me.Fupery.ArtMap.Utils.ChunkLocation;
 import me.Fupery.ArtMap.Utils.LocationHelper;
 import me.Fupery.ArtMap.api.Exception.ArtMapException;
+import me.Fupery.ArtMap.api.Painting.IArtSession;
 
 public class Easel {
 
@@ -182,6 +183,10 @@ public class Easel {
     public void breakEasel() {
         if (!spawned.getAndSet(false)) return;
 
+        // Si un joueur peint encore sur ce chevalet, on ecrit son travail en cours
+        // avant de casser : la peinture doit tomber au sol dans son etat actuel.
+        flushActiveSession();
+
         ArtMap.instance().getScheduler().SYNC.run(() -> {
             try {
                 final Collection<Entity> entities = getNearbyEntities();
@@ -193,10 +198,31 @@ public class Easel {
                 EaselEffect.BREAK.playEffect(getCentreLocation());
                 if (stand.remove(entities)) location.getWorld().dropItemNaturally(location, ArtMaterial.EASEL.getItem());
                 ArtMap.instance().getEasels().remove(location);
+                ArtMap.instance().getEaselOwnership().removeOwner(location);
             } catch (Exception e) {
                 ArtMap.instance().getLogger().log(Level.SEVERE,"Error removing easel!",e);
             }
         });
+    }
+
+    /**
+     * Force l'enregistrement de la session de peinture en cours sur ce chevalet,
+     * afin que l'oeuvre qui tombe au sol porte les derniers coups de pinceau.
+     */
+    private void flushActiveSession() {
+        if (user == null) {
+            return;
+        }
+        IArtSession session = ArtMap.instance().getArtistHandler().getCurrentSession(user);
+        if (session == null) {
+            return;
+        }
+        try {
+            session.persistMap(true);
+        } catch (Exception e) {
+            ArtMap.instance().getLogger().log(Level.WARNING,
+                    "Impossible d'enregistrer la peinture en cours avant de casser le chevalet.", e);
+        }
     }
 
     /**
