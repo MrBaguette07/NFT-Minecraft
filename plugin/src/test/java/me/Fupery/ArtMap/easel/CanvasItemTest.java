@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Arrays;
 import java.util.Optional;
 
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.MapMeta;
@@ -21,12 +20,15 @@ import be.seeseemelk.mockbukkit.MockBukkit;
 import be.seeseemelk.mockbukkit.ServerMock;
 import be.seeseemelk.mockbukkit.WorldMock;
 import me.Fupery.ArtMap.Easel.Canvas;
+import me.Fupery.ArtMap.Recipe.ArtItem;
 import me.Fupery.ArtMap.api.Exception.ArtMapException;
 
 // Canvas.getCanvas() against real ItemStacks from MockBukkit's ItemFactory
 public class CanvasItemTest {
 
-    private static final String UNFINISHED_TAG = ChatColor.AQUA.toString() + ChatColor.ITALIC + "Unfinished Artwork";
+    // Reference directement le tag de production : le dupliquer ici avait fait
+    // diverger le test du code lors du passage au francais.
+    private static final String UNFINISHED_TAG = ArtItem.UNFINISHED_TAG;
 
     private static ServerMock server;
     private static WorldMock world;

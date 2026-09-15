@@ -17,12 +17,17 @@ import static org.bukkit.ChatColor.*;
 
 public class ArtItem {
 
-    private static final String ARTWORK_TAG = "§7État §7»§f Fini";
-    private static final String UNFINISHED_TAG = "§7État §7»§f Non fini";
-    private static final String COPY_TAG = "§7État §7»§f Copiée";
-    public static final String CANVAS_KEY = "§7État §7»§f Feuille NFT";
-    public static final String EASEL_KEY = "§7État §7»§f Chevalet NFT";
-    public static final String KIT_KEY = ChatColor.DARK_GRAY + "[KIT NFT]";
+    public static final String ARTWORK_TAG = "§7État §7»§f Fini";
+    public static final String UNFINISHED_TAG = "§7État §7»§f Non fini";
+    public static final String COPY_TAG = "§7État §7»§f Copiée";
+    public static final String CANVAS_KEY = "§7État §7»§f Toile";
+    public static final String EASEL_KEY = "§7État §7»§f Chevalet";
+    public static final String KIT_KEY = ChatColor.DARK_GRAY + "[KIT PEINTURE]";
+    /**
+     * Ancien libelle du kit, conserve pour que les kits deja distribues aux
+     * joueurs continuent d'etre reconnus apres le retrait des mentions NFT.
+     */
+    public static final String KIT_KEY_LEGACY = ChatColor.DARK_GRAY + "[KIT NFT]";
     public static final String PREVIEW_KEY = "§7État §7»§f Aperçu";
     public static final String PAINT_BRUSH = "§7État §7»§f Pinceau";
     
@@ -31,22 +36,40 @@ public class ArtItem {
     }
 
     /**
+     * Compare la premiere ligne du lore a un tag, en ignorant les codes
+     * couleur.
+     *
+     * Les tags contiennent des codes couleur internes (§7) que d'autres
+     * plugins - ou le serveur lui-meme - peuvent normaliser ou retirer. Une
+     * comparaison brute rendait alors une oeuvre meconnaissable. On compare
+     * donc le texte nu.
+     *
+     * @param itemStack L'objet a examiner.
+     * @param tag       Le tag recherche.
+     * @return Vrai si la premiere ligne du lore correspond au tag.
+     */
+    private static boolean loreMatches(ItemStack itemStack, String tag) {
+        if (itemStack == null || itemStack.getType() != Material.FILLED_MAP || !itemStack.hasItemMeta()) {
+            return false;
+        }
+        ItemMeta meta = itemStack.getItemMeta();
+        if (!meta.hasLore() || meta.getLore().isEmpty()) {
+            return false;
+        }
+        String premiereLigne = ChatColor.stripColor(meta.getLore().get(0));
+        String tagNu = ChatColor.stripColor(tag);
+        return premiereLigne != null && tagNu != null && premiereLigne.contains(tagNu);
+    }
+
+    /**
      * Determine wether the provided ItemStack is an Artwork
      * @param itemStack The ItemStack to check.
      * @return  True if the ItemStack is an original Artwork false otherwise.
      */
     public static boolean isArtwork(ItemStack itemStack) {
-        if (itemStack != null
-                && itemStack.getType() == Material.FILLED_MAP
-		        && itemStack.hasItemMeta()) {
-            ItemMeta itemMeta = itemStack.getItemMeta();
-            if (itemMeta.hasLore() && (itemMeta.getLore().get(0).contains(ARTWORK_TAG) || 
-                itemMeta.getLore().get(0).contains(UNFINISHED_TAG) ||
-                itemMeta.getLore().get(0).contains(COPY_TAG) )) {
-                return true;
-            }
-        }
-        return false;
+        return loreMatches(itemStack, ARTWORK_TAG)
+                || loreMatches(itemStack, UNFINISHED_TAG)
+                || loreMatches(itemStack, COPY_TAG);
     }
 
     /**
@@ -55,15 +78,7 @@ public class ArtItem {
      * @return  True if the ItemStack is an original Artwork false otherwise.
      */
     public static boolean isOriginalArtwork(ItemStack itemStack) {
-        if (itemStack != null
-                && itemStack.getType() == Material.FILLED_MAP
-		        && itemStack.hasItemMeta()) {
-            ItemMeta itemMeta = itemStack.getItemMeta();
-            if (itemMeta.hasLore() && itemMeta.getLore().get(0).contains(ARTWORK_TAG)) {
-                return true;
-            }
-        }
-        return false;
+        return loreMatches(itemStack, ARTWORK_TAG);
     }
 
     /**
@@ -72,15 +87,7 @@ public class ArtItem {
      * @return  True if the ItemStack is an Unfinished Artwork false otherwise.
      */
     public static boolean isUnfinishedArtwork(ItemStack itemStack) {
-        if (itemStack != null
-                && itemStack.getType() == Material.FILLED_MAP
-		        && itemStack.hasItemMeta()) {
-            ItemMeta itemMeta = itemStack.getItemMeta();
-            if (itemMeta.hasLore() && itemMeta.getLore().get(0).contains(UNFINISHED_TAG)) {
-                return true;
-            }
-        }
-        return false;
+        return loreMatches(itemStack, UNFINISHED_TAG);
     }
 
     /**
@@ -89,15 +96,7 @@ public class ArtItem {
      * @return  True if the ItemStack is an Copy Artwork false otherwise.
      */
     public static boolean isCopyArtwork(ItemStack itemStack) {
-        if (itemStack != null
-                && itemStack.getType() == Material.FILLED_MAP
-		        && itemStack.hasItemMeta()) {
-            ItemMeta itemMeta = itemStack.getItemMeta();
-            if (itemMeta.hasLore() && itemMeta.getLore().get(0).contains(COPY_TAG)) {
-                return true;
-            }
-        }
-        return false;
+        return loreMatches(itemStack, COPY_TAG);
     }
 
 	//private static final char BULLET_POINT = '\u2022';
@@ -143,7 +142,7 @@ public class ArtItem {
 			MapMeta meta = (MapMeta) this.stack.get().getItemMeta();
 			meta.setMapView(ArtMap.getMap(id));
 			this.stack.get().setItemMeta(meta);
-            name("NFT non Fini");
+            name("Peinture non finie");
             String artist = "§f" + String.format(Lang.RECIPE_ARTWORK_ARTIST.get(), ("§e" + artistName));
             tooltip(artist);
         }

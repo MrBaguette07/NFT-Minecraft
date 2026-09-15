@@ -101,7 +101,8 @@ class InventoryInteractListener implements RegisteredListener {
 
     private boolean isKitDrop(Player player, ItemStack itemStack) {
         if (ArtMap.instance().getArtistHandler().containsPlayer(player)) {
-			if (ItemUtils.hasKey(itemStack, ArtItem.KIT_KEY) || ItemUtils.hasKey(itemStack, "Artkit:Next")
+			if (ItemUtils.hasKey(itemStack, ArtItem.KIT_KEY) || ItemUtils.hasKey(itemStack, ArtItem.KIT_KEY_LEGACY)
+					|| ItemUtils.hasKey(itemStack, "Artkit:Next")
 					|| ItemUtils.hasKey(itemStack, "Artkit:Back")) {
 				return true;
 			}
