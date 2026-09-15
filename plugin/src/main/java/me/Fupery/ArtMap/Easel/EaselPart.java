@@ -20,7 +20,7 @@ import me.Fupery.ArtMap.api.Config.Lang;
  * Represents a part of an easel object
  */
 public enum EaselPart {
-	STAND(ARMOR_STAND, 0.4, -1, true), FRAME(ITEM_FRAME, 1, 0, false), SIGN(ARMOR_STAND, 0, 0, false), SEAT(ARMOR_STAND,
+	STAND(ARMOR_STAND, 0, -1, true), FRAME(ITEM_FRAME, 1, 0, false), SIGN(ARMOR_STAND, 0, 0, false), SEAT(ARMOR_STAND,
 			ArtMap.instance().getBukkitVersion().getVersion().getSeatXOffset(), ArtMap.instance().getBukkitVersion().getVersion().getSeatYOffset(),
 			true), MARKER(ARMOR_STAND, SEAT.modifier, 0, true);
 
