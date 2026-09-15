@@ -32,6 +32,7 @@
         </excludes>
       </resource>
     </resources>
+    <finalName>SkylordPeinture-${project.version}</finalName>
     <plugins>
       <plugin>
         <artifactId>maven-surefire-plugin</artifactId>
@@ -58,6 +59,10 @@
                   <include>me.Fupery:DataTables:*</include>
                   <include>net.wesjd:anvilgui:*</include>
                   <include>com.gitlab.blockstack:*:*</include>
+                  <include>redis.clients:jedis</include>
+                  <include>org.apache.commons:commons-pool2</include>
+                  <include>org.json:json</include>
+                  <include>org.slf4j:slf4j-api</include>
                 </includes>
                 <excludes>
                   <exclude>org.spigotmc:*</exclude>
@@ -68,6 +73,18 @@
                 <relocation>
                   <pattern>net.wesjd.anvilgui.</pattern>
                   <shadedPattern>me.fupery.shade.</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>redis.clients.jedis.</pattern>
+                  <shadedPattern>me.fupery.shade.jedis.</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.apache.commons.pool2.</pattern>
+                  <shadedPattern>me.fupery.shade.pool2.</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.json.</pattern>
+                  <shadedPattern>me.fupery.shade.json.</shadedPattern>
                 </relocation>
               </relocations>
             </configuration>

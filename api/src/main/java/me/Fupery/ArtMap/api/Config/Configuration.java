@@ -22,6 +22,14 @@ public class Configuration {
     public final int     INK_USES;
     public final boolean LIMITED_INK_USES;
 	public final String  BLACKLIST;
+    /** Synchronisation des oeuvres entre serveurs via Redis. */
+    public final boolean REDIS_ENABLED;
+    public final String  REDIS_HOST;
+    public final int     REDIS_PORT;
+    public final String  REDIS_PASSWORD;
+    public final int     REDIS_DATABASE;
+    /** Identifiant unique de ce serveur, pour ignorer ses propres messages. */
+    public final String  REDIS_SERVER_ID;
 
     public Configuration(IArtMap plugin) {
         FileConfiguration configuration = plugin.getConfig();
@@ -43,5 +51,14 @@ public class Configuration {
         this.INK_USES = configuration.getInt("inkUses");
         this.LIMITED_INK_USES = INK_USES > 0;
 		this.BLACKLIST = configuration.getString("blacklist");
+        this.REDIS_ENABLED = configuration.getBoolean("redis.enabled", false);
+        String redisHost = configuration.getString("redis.host");
+        this.REDIS_HOST = redisHost != null ? redisHost : "127.0.0.1";
+        this.REDIS_PORT = configuration.getInt("redis.port", 6379);
+        String redisPassword = configuration.getString("redis.password");
+        this.REDIS_PASSWORD = (redisPassword != null && !redisPassword.isEmpty()) ? redisPassword : null;
+        this.REDIS_DATABASE = configuration.getInt("redis.database", 0);
+        String serverId = configuration.getString("redis.serverId");
+        this.REDIS_SERVER_ID = (serverId != null && !serverId.isEmpty()) ? serverId : "serveur-" + WORLD;
     }
 }

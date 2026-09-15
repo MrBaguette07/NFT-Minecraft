@@ -11,6 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -28,6 +29,7 @@ import me.Fupery.ArtMap.Easel.Canvas;
 import me.Fupery.ArtMap.Easel.Canvas.CanvasCopy;
 import me.Fupery.ArtMap.IO.CompressedMap;
 import me.Fupery.ArtMap.IO.MapArt;
+import me.Fupery.ArtMap.IO.Redis.RedisSync;
 
 /**
  * Database entry point for interacting with saved artwork.
@@ -129,6 +131,7 @@ public final class Database implements IDatabase {
 						CompressedMap map = CompressedMap.compress(copy.getOriginalId(), newView);
 						maps.updateMap(map);
 						this.deleteInProgressArt(new Map(copy.getMapId())); // recycle the copy
+						publierSync(sync -> sync.publierSauvegarde(mapArt.get(), map));
 						return mapArt.get();
 					}
                     throw new PermissionException(Lang.NO_PERM.get());
@@ -149,6 +152,7 @@ public final class Database implements IDatabase {
 		} else {
 			maps.addMap(map);
 		}
+		publierSync(sync -> sync.publierSauvegarde(artwork, map));
 		return artwork;
     }
     
@@ -186,6 +190,7 @@ public final class Database implements IDatabase {
         artworks.deleteArtwork(art.getTitle());
         maps.deleteMap(art.getMapId());
         art.getMap().setMap(new byte[Map.Size.MAX.value]);
+        publierSync(sync -> sync.publierSuppression(art));
     }
 
     /**
@@ -201,8 +206,24 @@ public final class Database implements IDatabase {
     @Override
     public void renameArtwork(MapArt art, String title)
             throws SQLException, NoSuchFieldException, IllegalAccessException {
+		String ancienTitre = art.getTitle();
 		artworks.renameArtwork(art, title);
 		art.getMap().setMap(art.getMap().readData(), true);
+		publierSync(sync -> sync.publierRenommage(
+				new MapArt(art.getMapId(), title, art.getArtist(), art.getArtistName(), art.getDate()), ancienTitre));
+    }
+
+    /**
+     * Relaie un changement d'oeuvre aux autres serveurs si la synchronisation
+     * Redis est active. Sans elle, l'appel ne fait rien.
+     *
+     * @param action L'action de publication a executer.
+     */
+    private static void publierSync(Consumer<RedisSync> action) {
+        RedisSync sync = ArtMap.instance().getRedisSync();
+        if (sync != null) {
+            action.accept(sync);
+        }
     }
 
     /**

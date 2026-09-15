@@ -11,6 +11,9 @@
 		<relativePath>..</relativePath>
 	</parent>
 	<build>
+		<!-- Nom du jar deploye sur le serveur. Les coordonnees Maven restent
+		     inchangees pour ne pas casser la CI. -->
+		<finalName>SkylordPeinture-${project.version}</finalName>
 		<resources>
 			<resource>
 				<directory>${project.basedir}/src/main/resources</directory>
@@ -57,6 +60,10 @@
 									<include>me.Fupery:DataTables:*</include>
 									<include>net.wesjd:anvilgui:*</include>
 									<include>com.gitlab.blockstack:*:*</include>
+									<include>redis.clients:jedis</include>
+									<include>org.apache.commons:commons-pool2</include>
+									<include>org.json:json</include>
+									<include>org.slf4j:slf4j-api</include>
 								</includes>
 								<excludes>
 									<exclude>org.spigotmc:*</exclude>
@@ -67,6 +74,18 @@
 								<relocation>
 									<pattern>net.wesjd.anvilgui.</pattern>
 									<shadedPattern>me.fupery.shade.</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>redis.clients.jedis.</pattern>
+									<shadedPattern>me.fupery.shade.jedis.</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>org.apache.commons.pool2.</pattern>
+									<shadedPattern>me.fupery.shade.pool2.</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>org.json.</pattern>
+									<shadedPattern>me.fupery.shade.json.</shadedPattern>
 								</relocation>
 							</relocations>
 						</configuration>
@@ -176,6 +195,15 @@
 			<groupId>net.wesjd</groupId>
     		<artifactId>anvilgui</artifactId>
     		<version>1.10.13-SNAPSHOT</version>
+			<scope>compile</scope>
+		</dependency>
+		<!-- Synchronisation des oeuvres entre serveurs. Relocalise au shade : le
+		     serveur heberge d'autres plugins Redis (RedisEconomy) qui embarquent
+		     leur propre Jedis. -->
+		<dependency>
+			<groupId>redis.clients</groupId>
+			<artifactId>jedis</artifactId>
+			<version>5.2.0</version>
 			<scope>compile</scope>
 		</dependency>
 		<!--Artmap Spigot/Paper version compatibility-->
