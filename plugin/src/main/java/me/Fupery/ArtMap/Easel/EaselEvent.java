@@ -35,6 +35,16 @@ public final class EaselEvent {
 			Lang.NO_PERM.send(player);
 			return;
 		}
+		// Un chevalet appartient au joueur qui l'a pose : les autres ne peuvent ni
+		// s'en servir ni le casser, sauf permission d'administration.
+		if (!ArtMap.instance().getEaselOwnership().canAccess(easel.getLocation(), player)) {
+			String proprietaire = ArtMap.instance().getEaselOwnership().getOwnerName(easel.getLocation());
+			player.sendMessage(String.format(
+					(click == ClickType.SHIFT_RIGHT_CLICK ? Lang.EASEL_NOT_OWNER_BREAK : Lang.EASEL_NOT_OWNER).get(),
+					proprietaire));
+			easel.playEffect(EaselEffect.USE_DENIED);
+			return;
+		}
 		if (easel.isBeingUsed()) {
 			Lang.ActionBar.ELSE_USING.send(player);
 			easel.playEffect(EaselEffect.USE_DENIED);

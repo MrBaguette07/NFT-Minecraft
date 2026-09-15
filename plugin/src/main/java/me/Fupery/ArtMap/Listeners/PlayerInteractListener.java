@@ -100,6 +100,8 @@ class PlayerInteractListener implements RegisteredListener {
             Lang.ActionBar.INVALID_POS.send(player);
             EaselEffect.USE_DENIED.playEffect(baseLocation);
         } else {
+            // Le chevalet appartient au joueur qui vient de le poser.
+            ArtMap.instance().getEaselOwnership().setOwner(easel.getLocation(), player.getUniqueId());
             EaselEffect.SPAWN.playEffect(new LocationHelper(baseLocation).shiftTowards(facing, .5));
         }
     }
