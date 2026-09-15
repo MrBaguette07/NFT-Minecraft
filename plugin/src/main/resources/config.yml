@@ -1,49 +1,63 @@
-#ArtMap Config
+#Configuration du plugin Peintures
 
-#Use "/artmap reload" or restart your server to reload your configurations
+#Faites "/peintures reload" ou redemarrez le serveur pour recharger la configuration
 
-#Currently supported languages: [english, mandarin, dutch, russian, german, italian, custom]
-#Set language to "custom" and reload to generate a customizable lang.yml in your /plugins/ArtMap folder
+#Langues disponibles : [english, mandarin, dutch, russian, german, italian, custom]
+#Mettre "custom" puis recharger pour generer un lang.yml modifiable dans /plugins/Peintures
 language: english
 
-#The name of the world where your players are using ArtMap
+#Le monde dans lequel les joueurs peignent
 world: world
 
-#The number of seconds between each time in-progress artworks are auto-saved to memory
+#Nombre de secondes entre deux sauvegardes automatiques des oeuvres en cours
 artworkAutoSave: 300
 
-#If true, prevents players from using obvious english swear words in artwork titles.
+#Si true, filtre les gros mots dans les titres des oeuvres.
 swearFilter: true
 
-#If true, action bar messages (messages displayed above a player's toolbar) are disabled.
+#Si true, desactive les messages affiches au-dessus de la barre d'objets.
 disableActionBar: false
 
-#If you want to set custom recipes, set this to 'true' then use "/artmap reload" to generate a recipe file.
+#Pour definir des recettes personnalisees, mettre 'true' puis faire "/peintures reload".
 customRecipes: false
 
-#If true, players with 'peintures.artkit' permission will automatically get a kit of art supplies when they mount an easel. Their normal inventory will be returned to them on dismount.
+#Si true, les joueurs ayant la permission 'peintures.artkit' recoivent un kit de peinture en s'asseyant au chevalet. Leur inventaire leur est rendu en se levant.
 forceArtKit: false
 
-#If true: Disables the use of the painbrush to save forcing users to use /art save
+#Si true, desactive la sauvegarde au pinceau et force l'usage de /peintures save
 disablePaintbrush: false
 
-#Force use of the GUI and disable most slash commands for a bit more immersive feel
+#Force l'usage du menu et desactive la plupart des commandes, pour plus d'immersion
 guiOnly: false
 
-#Fetch unknown heads from Mojang api.  Turning this off will show steve heads for players not in the server cache.
+#Recupere les tetes inconnues depuis l'API Mojang. Si false, affiche une tete de Steve pour les joueurs absents du cache.
 headFetchMojang: true
 
-#Do head prefetch - Setting this to false will cause the first load of the artist menu to take a long time.
+#Prechargement des tetes. Si false, la premiere ouverture du menu des artistes sera tres lente.
 headPrefetch: true
 
-#Head prefetch delay - Delay the head prefetch by the provided number of server ticks (20 ticks per second)
+#Delai avant le prechargement des tetes, en ticks serveur (20 ticks par seconde)
 headPrefetchDelay: 0
 
-#Head prefetch period - Delay between non cached head retrievals.  This prevents artmap from hitting mojang api limits.
+#Delai entre deux recuperations de tetes non mises en cache, pour ne pas saturer l'API Mojang.
 headPrefetchPeriod: 10000
 
-#Import delay (default is 100ms which is 10 artworks second)
+#Delai entre deux imports (par defaut 100ms, soit 10 oeuvres par seconde)
 importDelay: 250
 
-#Blacklist - Comma separated list of commands that players can't use while at an easel
+#Synchronisation des oeuvres entre serveurs via Redis.
+#Chaque serveur publie ses sauvegardes, suppressions et renommages sur un canal
+#commun et applique ceux des autres. Laisser 'enabled: false' pour un serveur seul.
+redis:
+  enabled: false
+  host: 127.0.0.1
+  port: 6379
+  #Laisser vide si le serveur Redis n'a pas de mot de passe.
+  password: ""
+  database: 0
+  #Identifiant unique de CE serveur. Doit differer sur chaque serveur du reseau,
+  #sinon les serveurs ignoreront mutuellement leurs messages.
+  serverId: ""
+
+#Liste noire : commandes interdites aux joueurs assis a un chevalet, separees par des virgules
 blacklist:

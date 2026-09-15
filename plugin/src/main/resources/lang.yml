@@ -1,22 +1,22 @@
 #----------------------------------------------------------------------------------------------#
-#                                     Peintures - fichier de langue                                     #
+#                                 Peintures - fichier de langue                                #
 #----------------------------------------------------------------------------------------------#
 #
-# Replace the strings below
-# It is recommended you Faites a yaml-sensitive editor like notepad++ to edit this file
+# Remplacez les textes ci-dessous par vos propres traductions
+# Il est conseille d utiliser un editeur compatible YAML (Notepad++ par exemple)
 #
-# EXAMPLE: “Replace me with a translation!”
+# EXEMPLE : “Remplacez-moi par une traduction !”
 #
-# Any time you see '%s' - this is a special character that will be replaced with a word.
-# For example, if an artist saves an artwork named "Art", then "Successfully saved '%s'"
-# will become "Successfully saved Art".
-# So any time you see '%s', don't change it! Just change the words around it.
+# Le symbole '%s' est remplace automatiquement par un mot.
+# Par exemple, si un artiste sauvegarde une oeuvre nommee "Art", alors "Vous avez bien sauvegarde %s"
+# devient "Vous avez bien sauvegarde Art".
+# Ne supprimez donc jamais '%s' : modifiez seulement les mots autour.
 #
-# Any time you see "/peintures", leave that unchanged as well (this is the help command)
+# Laissez egalement "/peintures" tel quel (c est la commande d aide)
 #
-# Any time you see § next to a number or letter (something like §a or §2), this is a colour code
+# Le symbole § suivi d un chiffre ou d une lettre (§a, §2...) est un code couleur
 
-#---------------------------------------[Player Messages]---------------------------------------#
+#---------------------------------------[Messages joueurs]---------------------------------------#
 COMMAND_SAVE: "sauvegarder"
 COMMAND_DELETE: "supprimer"
 COMMAND_PREVIEW: "aperçu"
@@ -46,6 +46,8 @@ PAINTBRUSH_GROUND: "§cTu ne devrais pas jeter ton pinceau par terre comme ça !
 NOT_RIDING_EASEL: "§cTu dois être assis à ton chevalet pour faire ça."
 NEED_CANVAS: "§cPlacez une toile sur le chevalet à peindre."
 NOT_YOUR_EASEL: "§cVous ne pouvez pas détruire l'oeuvre de %s !"
+EASEL_NOT_OWNER: "§cCe chevalet ne vous appartient pas. Il est à %s."
+EASEL_NOT_OWNER_BREAK: "§cVous ne pouvez pas casser le chevalet de %s."
 BREAK_CANVAS: "Faites /peintures break pour casser votre chevalet et effacer l'oeuvre d'art."
 MAP_NOT_FOUND: "§cL'oeuvre '%s' est introuvable."
 NO_ARTWORKS: "§cIl n'y a actuellement aucune oeuvre enregistrée !"
@@ -64,7 +66,7 @@ GENERIC_ERROR: "§cDésolé, une erreur s'est produite contactez un administrate
 PAINTBRUSH_FORCED: "§4Veuillez utiliser le pinceau pour sauvegarder !"
 PAINTBRUSH_DISABLED: "§4L'enregistrement avec le pinceau est désactivé. Faites /peintures save <titre> !"
 
-#---------------------------------------[Search]------------------------------------------#
+#---------------------------------------[Recherche]------------------------------------------#
 SEARCH_USAGE: "§fFaites §e/peintures search [--mine|--player <nom du joueur>] <titre> §frechercher des oeuvres d'art."
 SEARCH_PREVIEW_BUTTON: "Aperçu"
 SEARCH_PREVIEW_HOVER: "Cliquez pour prévisualiser l'oeuvre."
@@ -78,8 +80,8 @@ SEARCH_PAGE: "Page"
 SEARCH_PAGE_SEPERATOR: " de " #spaces before and after matter
 SEARCH_BY: " par " #spaces before and after matter
 
-#---------------------------------------[Help menu]---------------------------------------#
-#Menu titles
+#---------------------------------------[Menu d aide]---------------------------------------#
+#Titres des menus
 MENU_HEADER: "Peintures"  #This can be changed but must exist and be unique or the menus will break.
 MENU_RECIPE: "Choisissez une recette"
 MENU_ARTIST: "Cliquez sur un artiste"
@@ -112,57 +114,57 @@ RECIPE_CANVAS_NAME: "§fToile"
 RECIPE_PAINT_BRUSH_NAME: "§e•§fSauvegarder§e•"
 RECIPE_ARTWORK_ARTIST: "par %s" # '%s' is replaced with the name of the artist who created this artwork
 
-ITEM_NAME_PAINTBUCKET: "§e•§fFill§e•"
-ITEM_NAME_COMPASS: "§e•§fRotate§e•"
-ITEM_NAME_FEATHER: "§e•§fTint§e•"
-ITEM_NAME_COAL: "§e•§fShade§e•"
-ITEM_NAKE_FEATHER: "Feather"
-ITEM_NAME_SPONGE: "§e•§fEyedropper§e•"
-ITEM_SPONGE_MESSAGE: "Picked up Dye colour"
+ITEM_NAME_PAINTBUCKET: "§e•§fRemplir§e•"
+ITEM_NAME_COMPASS: "§e•§fPivoter§e•"
+ITEM_NAME_FEATHER: "§e•§fEclaircir§e•"
+ITEM_NAME_COAL: "§e•§fAssombrir§e•"
+ITEM_NAKE_FEATHER: "Plume"
+ITEM_NAME_SPONGE: "§e•§fPipette§e•"
+ITEM_SPONGE_MESSAGE: "Couleur prelevee"
 ARTKIT_NEXT: "Suivant"
 ARTKIT_PREV: "Précédent"
-#---------------------------------------[Menu Buttons]---------------------------------------#
+#---------------------------------------[Boutons des menus]---------------------------------------#
 HELP_GETTING_STARTED:
-  - "§f⊱§eGetting Started§f⊰"
+  - "§f⊱§ePremiers pas§f⊰"
   - "§3❉§b§oBienvenue dans les Peintures !§3❉"
   - ""
-  - "§a1§2. §7Craft yourself an §fEasel,"
-  - "    §fCanvas, §7 and §fPaint Brush §7."
+  - "§a1§2. §7Fabriquez un §fChevalet,"
+  - "    §fune Toile §7et un §fPinceau§7."
   - "§a2§2. §7Placez le chevalet et posez votre toile §7dessus."
-  - "§a3§2. §7Click the Canvas with §2Dyes §7&" 
+  - "§a3§2. §7Cliquez la toile avec des §2Couleurs §7&" 
   - "   §3Outils §7pour peindre."
-  - "§a4§2. §7When you're finished," 
+  - "§a4§2. §7Une fois termine," 
   - "   §7Utilisez le §fPinceau §7pour sauvegarder§7."
   - "   §7ou faites §f/peintures save §7pour sauvegarder§7."
   - ""
   - "§a§oConsultez les autres onglets de ce menu pour"
   - "§a§oplus d'infos sur les recettes, outils et couleurs."
 HELP_RECIPES:
-  - "§f⊱§eRecipes§f⊰"
+  - "§f⊱§eRecettes§f⊰"
   - "§7Voir les recettes de fabrication de tous"
   - "§7les objets necessaires pour peindre."
   - "§a✸§2§oCliquez pour voir§a✸"
 HELP_TOOLS:
-  - "§f⊱§eTools§f⊰"
+  - "§f⊱§eOutils§f⊰"
   - "§7Voir tous les outils que vous"
   - "§7pouvez utiliser pour vous aider a peindre."
   - "§a✸§2§oCliquez pour voir§a✸"
 HELP_DYES:
-  - "§f⊱§eDyes§f⊰"
+  - "§f⊱§eCouleurs§f⊰"
   - "§7Voir toutes les couleurs"
   - "§7avec lesquelles vous pouvez peindre."
   - "§a✸§2§oCliquez pour voir§a✸"
 HELP_LIST:
-  - "§f⊱§eArtworks§f⊰"
+  - "§f⊱§eOeuvres§f⊰"
   - "§3✺§b§oVoir les peintures§3✺"
   - "§7Voir vos peintures ou celles des"
-  - "§7players' work grouped by artist."
+  - "§7celles des autres, par artiste."
   - "§a✸§2§oCliquez pour voir§a✸"
 HELP_CLOSE:
-  - "§f⊱§eBack§f⊰"
-  - "§4﴾§cClose Menu§4﴿"
+  - "§f⊱§eRetour§f⊰"
+  - "§4﴾§cFermer le menu§4﴿"
 INFO_DYES:
-  - "§f⊱§eDye Colours§f⊰"
+  - "§f⊱§ePalette de couleurs§f⊰"
   - "§7Cliquez votre toile avec l'une de ces"
   - "§7couleurs pour peindre."
   - ""
@@ -175,7 +177,7 @@ INFO_RECIPES:
   - "§7Fabriquez une peinture avec une §fcarte vierge"
   - "§7pour en faire une copie. Seul l'auteur"
   - "§7original de la peinture pourra en"
-  - "§7make copies."
+  - "§7en faire des copies."
   - "§b§oSurvolez les objets pour plus d'infos."
 INFO_TOOLS:
   - "§f⊱§bAide outils§f⊰"
@@ -231,7 +233,7 @@ CONSOLE_HELP:
   - "§fFaites §e/peintures §b §fpour ouvrir l'aide."
   - "§fFaites §e/peintures save <titre> §b §fpour sauvegarder une peinture."
   - "§fFaites §e/peintures search [--mine|--player <joueur>] <titre> §fpour chercher une peinture."
-#-------------------------------------------[Dye Names]-------------------------------------------#
+#-------------------------------------------[Noms des couleurs]-------------------------------------------#
 DYE_BLACK: "Noir"
 DYE_RED: "Rouge"
 DYE_GREEN: "Vert"
@@ -297,13 +299,13 @@ DYE_DEEPSLATE: "Ardoise taillee"
 DYE_RAW_IRON: "Fer brut"
 DYE_GLOW_LICHEN: "Lichen lumineux"
 
-#-------------------------------------[Artwork Title Filter]-------------------------------------#
-#Words in the following list are filtered from artwork titles:
+#-------------------------------------[Filtre des titres]-------------------------------------#
+#Les mots de la liste suivante sont filtres dans les titres des oeuvres :
 #
-#You can disable title filtering by setting "swearFilter: false" in your config.yml
+#Pour desactiver le filtre, mettez "swearFilter: false" dans config.yml
 #
-#Filtered words Faites Regex expressions - you can build and test Regex at [http://regexr.com]
-#You can also add normal words to the list, but note that non-regex words can be easily avoided by players
+#Les mots filtres sont des expressions regulieres - testez-les sur [http://regexr.com]
+#Vous pouvez aussi ajouter des mots simples, mais ils sont plus faciles a contourner
 ILLEGAL_EXPRESSIONS:
   - "\\b(f+(\\W|\\d|_)*u+(\\W|\\d|_)*c+(\\W|\\d|_)*k+(\\W|\\d|_)*)"
   - "\\b(s+(\\W|\\d|_)*h+(\\W|\\d|_)*i+(\\W|\\d|_)*t+(\\W|\\d|_)*)"
