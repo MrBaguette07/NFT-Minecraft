@@ -17,6 +17,7 @@ import me.Fupery.ArtMap.ArtMap;
 import me.Fupery.ArtMap.api.Config.Lang;
 import me.Fupery.ArtMap.api.Exception.ArtMapException;
 import me.Fupery.ArtMap.IO.MapArt;
+import me.Fupery.ArtMap.Recipe.ArtItem;
 import me.Fupery.ArtMap.Utils.ItemUtils;
 import me.Fupery.ArtMap.api.Utils.VersionHandler.BukkitVersion;
 
@@ -32,6 +33,13 @@ class PlayerCraftListener implements RegisteredListener {
         }
         // Disallow players from copying ArtMap maps in the crafting table
         if (result.getType() == Material.FILLED_MAP) {
+            // La duplication d'une oeuvre peut etre interdite par configuration.
+            if (ArtMap.instance().getConfiguration().DISABLE_ARTWORK_COPY && ArtItem.isArtwork(result)) {
+                Lang.NO_CRAFT_PERM.send(event.getWhoClicked());
+                event.setResult(Event.Result.DENY);
+                event.setCancelled(true);
+                return;
+            }
             MapArt art;
             try {
                 art = ArtMap.instance().getArtDatabase().getArtwork(ItemUtils.getMapID(result)
@@ -81,6 +89,13 @@ class PlayerCraftListener implements RegisteredListener {
         }
         // Disallow players from copying ArtMap maps in the crafting table
         if (result.getType() == Material.FILLED_MAP) {
+            // La duplication d'une oeuvre peut etre interdite par configuration.
+            if (ArtMap.instance().getConfiguration().DISABLE_ARTWORK_COPY && ArtItem.isArtwork(result)) {
+                Lang.NO_CRAFT_PERM.send(event.getWhoClicked());
+                event.setResult(Event.Result.DENY);
+                event.setCancelled(true);
+                return;
+            }
             MapArt art;
             try {
                 art = ArtMap.instance().getArtDatabase().getArtwork(ItemUtils.getMapID(result)

@@ -20,7 +20,12 @@ import me.Fupery.ArtMap.api.Config.Lang;
  * Represents a part of an easel object
  */
 public enum EaselPart {
-	STAND(ARMOR_STAND, 0, -1, true), FRAME(ITEM_FRAME, 1, 0, false), SIGN(ARMOR_STAND, 0, 0, false), SEAT(ARMOR_STAND,
+	// Positions le long de l'axe regarde, pour un chevalet pose en 0 :
+	//   SIGN (panneau) = 0.0 (fond du bloc)   FRAME (toile) = 1.0 (bloc suivant)
+	// Le modifier de STAND est combine au +0.5 de "centred" : -0.5 place donc
+	// le chevalet a 0.0, plaque au fond du bloc contre le panneau, au lieu de
+	// flotter au centre (0 -> 0.5) ou de coller a la toile (0.4 -> 0.9).
+	STAND(ARMOR_STAND, -0.5, -1, true), FRAME(ITEM_FRAME, 1, 0, false), SIGN(ARMOR_STAND, 0, 0, false), SEAT(ARMOR_STAND,
 			ArtMap.instance().getBukkitVersion().getVersion().getSeatXOffset(), ArtMap.instance().getBukkitVersion().getVersion().getSeatYOffset(),
 			true), MARKER(ARMOR_STAND, SEAT.modifier, 0, true);
 

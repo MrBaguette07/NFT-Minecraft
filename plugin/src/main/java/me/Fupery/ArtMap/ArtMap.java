@@ -209,7 +209,9 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 			menuHandler = new MenuHandler(this);
 			PluginCommand artCommand = getCommand("peintures");
 			if(artCommand!=null) {
-				artCommand.setExecutor(new CommandHandler());
+				CommandHandler handler = new CommandHandler();
+				artCommand.setExecutor(handler);
+				artCommand.setTabCompleter(handler);
 			} else {
 				getLogger().severe("Impossible de trouver la commande /peintures");
 				getPluginLoader().disablePlugin(this);

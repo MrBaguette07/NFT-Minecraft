@@ -1,7 +1,10 @@
 package me.Fupery.ArtMap.Command;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.logging.Level;
 
@@ -9,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -28,7 +32,7 @@ import me.Fupery.ArtMap.Recipe.ArtMaterial;
 import me.Fupery.ArtMap.Utils.ItemUtils;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public class CommandHandler implements CommandExecutor {
+public class CommandHandler implements CommandExecutor, TabCompleter {
 
     private final HashMap<String, AsyncCommand> commands;
 
@@ -90,37 +94,45 @@ public class CommandHandler implements CommandExecutor {
 			}
 		});
 		
-		commands.put("give", new AsyncCommand("peintures.admin", "/art give <player> <easel|canvas|paintbrush|unsaved:<id>|artwork:<title>> [amount]", true) {
+		commands.put("give", new AsyncCommand("peintures.admin", Lang.GIVE_USAGE.get(), true) {
 			@Override
 			public void runCommand(CommandSender sender, String[] args, ReturnMessage msg) {
 				Player player = Bukkit.getPlayer(args[1]);
 				if (player != null) {
 					ItemStack item = null;
-					if (args[2].equalsIgnoreCase("easel")) {
+					String type = args[2].toLowerCase();
+					if (type.equals("chevalet") || type.equals("easel")) {
 						item = ArtMaterial.EASEL.getItem();
-					} else if (args[2].equalsIgnoreCase("canvas")) {
+					} else if (type.equals("toile") || type.equals("canvas")) {
 						item = ArtMaterial.CANVAS.getItem();
-					} else if (args[2].equalsIgnoreCase("paintbrush")) {
+					} else if (type.equals("pinceau") || type.equals("paintbrush")) {
 						item = ArtMaterial.PAINT_BRUSH.getItem();
-					} else if (args[2].contains("unsaved:")) {
-						String[] strings = args[2].split(":");
-						if (strings.length > 1) {
-							int id = Integer.parseInt(strings[1]);
+					} else if (type.startsWith("encours:") || type.startsWith("unsaved:")) {
+						// Ne couper qu'au premier ':' : la valeur peut en contenir.
+						String valeur = args[2].substring(args[2].indexOf(':') + 1);
+						if (!valeur.isEmpty()) {
+							int id;
+							try {
+								id = Integer.parseInt(valeur.trim());
+							} catch (NumberFormatException e) {
+								sender.sendMessage(Lang.PREFIX + ChatColor.RED + Lang.GIVE_BAD_ID.get());
+								return;
+							}
 							try {
 								if(!ArtMap.instance().getArtDatabase().containsUnsavedArtwork(id)) {
-									sender.sendMessage(Lang.PREFIX + ChatColor.RED + "No unsaved artwork with that ID.");
+									sender.sendMessage(Lang.PREFIX + ChatColor.RED + Lang.GIVE_NO_UNSAVED.get());
 									return;
 								}
 								item = new ArtItem.InProgressArtworkItem(id, player.getName()).toItemStack();
 							} catch( Exception e) {
-								sender.sendMessage(Lang.PREFIX + ChatColor.RED + "Error retrieving art! Check logs for details.");
+								sender.sendMessage(Lang.PREFIX + ChatColor.RED + Lang.GENERIC_ERROR.get());
 								ArtMap.instance().getLogger().log(Level.SEVERE, "Error retrieving art!", e);
 							}
 						}
-					} else if (args[2].contains("artwork:")) {
-						String[] strings = args[2].split(":");
-						if (strings.length > 1) {
-							String title = strings[1];
+					} else if (type.startsWith("oeuvre:") || type.startsWith("artwork:")) {
+						// Ne couper qu'au premier ':' : un titre d'oeuvre peut en contenir.
+						String title = args[2].substring(args[2].indexOf(':') + 1);
+						if (!title.isEmpty()) {
 							try {
 								Optional<MapArt> art = ArtMap.instance().getArtDatabase().getArtwork(title);
 								if (!art.isPresent()) {
@@ -129,7 +141,7 @@ public class CommandHandler implements CommandExecutor {
 								}
 								item = art.get().getMapItem();
 							} catch( Exception e) {
-								sender.sendMessage(Lang.PREFIX + ChatColor.RED + "Error retrieving art! Check logs for details.");
+								sender.sendMessage(Lang.PREFIX + ChatColor.RED + Lang.GENERIC_ERROR.get());
 								ArtMap.instance().getLogger().log(Level.SEVERE, "Error retrieving art!", e);
 							}
 						}
@@ -139,9 +151,15 @@ public class CommandHandler implements CommandExecutor {
 						return;
 					}
 					if (args.length > 3) {
-						int amount = Integer.parseInt(args[3]);
-						if (amount > 1)
-							item.setAmount(amount);
+						try {
+							int amount = Integer.parseInt(args[3].trim());
+							if (amount > 1) {
+								item.setAmount(Math.min(amount, item.getMaxStackSize()));
+							}
+						} catch (NumberFormatException e) {
+							sender.sendMessage(Lang.PREFIX + ChatColor.RED + Lang.GIVE_BAD_AMOUNT.get());
+							return;
+						}
 					}
 					ItemStack finalItem = item;
 					ArtMap.instance().getScheduler().SYNC.run(() -> ItemUtils.giveItem(player, finalItem));
@@ -202,6 +220,46 @@ public class CommandHandler implements CommandExecutor {
         }
         return true;
     }
+
+	/** Types d'objets proposes par /peintures give. */
+	private static final List<String> TYPES_GIVE = java.util.Arrays.asList(
+			"chevalet", "toile", "pinceau", "oeuvre:", "encours:");
+
+	@Override
+	public List<String> onTabComplete(CommandSender sender, org.bukkit.command.Command command, String alias,
+			String[] args) {
+		// Premier argument : le nom de la sous-commande.
+		if (args.length == 1) {
+			return filtrer(new ArrayList<>(commands.keySet()), args[0]);
+		}
+		if (args.length >= 2 && args[0].equalsIgnoreCase("give")) {
+			// give <joueur> <type> [quantite]
+			if (args.length == 2) {
+				List<String> noms = new ArrayList<>();
+				for (Player p : Bukkit.getOnlinePlayers()) {
+					noms.add(p.getName());
+				}
+				return filtrer(noms, args[1]);
+			}
+			if (args.length == 3) {
+				return filtrer(new ArrayList<>(TYPES_GIVE), args[2]);
+			}
+		}
+		return Collections.emptyList();
+	}
+
+	/** Ne garde que les propositions commencant par ce que le joueur a deja tape. */
+	private static List<String> filtrer(List<String> propositions, String debut) {
+		String prefixe = debut.toLowerCase(Locale.ROOT);
+		List<String> retenues = new ArrayList<>();
+		for (String proposition : propositions) {
+			if (proposition.toLowerCase(Locale.ROOT).startsWith(prefixe)) {
+				retenues.add(proposition);
+			}
+		}
+		Collections.sort(retenues);
+		return retenues;
+	}
 
 	/**
 	 * Combines "" arguments.

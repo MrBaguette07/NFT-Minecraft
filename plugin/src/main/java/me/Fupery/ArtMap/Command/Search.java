@@ -118,12 +118,13 @@ public class Search extends AsyncCommand {
         previewButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/art preview \"" + art.getTitle() + "\""));
         text.addExtra(previewButton);
         if(user.hasPermission("peintures.admin")) {
-            //"/art give <player> <easel|canvas|paintbrush|artwork:<title>> [amount]"
+            // La commande s'appelle /peintures : "/art" n'existe plus et le bouton
+            // ne faisait rien.
             TextComponent giveButton = new TextComponent(" [" + Lang.SEARCH_GIVE_BUTTON.get() + "] ");
             giveButton.setColor(ChatColor.DARK_GREEN);
             giveButton.setBold(true);
             giveButton.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Arrays.asList(new TextComponent(Lang.SEARCH_GIVE_HOVER.get())).toArray(new BaseComponent[0])));
-            giveButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/art give " + user.getName() + " \"artwork:" + art.getTitle() +"\""));
+            giveButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/peintures give " + user.getName() + " \"oeuvre:" + art.getTitle() +"\""));
             text.addExtra(giveButton);
         }
         return text;

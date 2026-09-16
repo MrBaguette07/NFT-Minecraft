@@ -45,6 +45,14 @@ headPrefetchPeriod: 10000
 #Delai entre deux imports (par defaut 100ms, soit 10 oeuvres par seconde)
 importDelay: 250
 
+#Si true, retire les recettes d'artisanat du chevalet, de la toile et du pinceau.
+#Les objets ne s'obtiennent alors que par /peintures give ou le menu d'administration.
+disableCrafting: false
+
+#Si true, empeche les joueurs de dupliquer une oeuvre sur une carte vierge,
+#aussi bien dans la table de craft que dans la table de cartographie.
+disableArtworkCopy: false
+
 #Synchronisation des oeuvres entre serveurs via Redis.
 #Chaque serveur publie ses sauvegardes, suppressions et renommages sur un canal
 #commun et applique ceux des autres. Laisser 'enabled: false' pour un serveur seul.

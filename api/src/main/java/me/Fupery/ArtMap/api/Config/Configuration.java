@@ -22,6 +22,10 @@ public class Configuration {
     public final int     INK_USES;
     public final boolean LIMITED_INK_USES;
 	public final String  BLACKLIST;
+    /** Si vrai, les recettes d'artisanat (chevalet, toile, pinceau) sont retirees. */
+    public final boolean DISABLE_CRAFTING;
+    /** Si vrai, les joueurs ne peuvent plus dupliquer une oeuvre sur une carte vierge. */
+    public final boolean DISABLE_ARTWORK_COPY;
     /** Synchronisation des oeuvres entre serveurs via Redis. */
     public final boolean REDIS_ENABLED;
     public final String  REDIS_HOST;
@@ -51,6 +55,8 @@ public class Configuration {
         this.INK_USES = configuration.getInt("inkUses");
         this.LIMITED_INK_USES = INK_USES > 0;
 		this.BLACKLIST = configuration.getString("blacklist");
+        this.DISABLE_CRAFTING = configuration.getBoolean("disableCrafting", false);
+        this.DISABLE_ARTWORK_COPY = configuration.getBoolean("disableArtworkCopy", false);
         this.REDIS_ENABLED = configuration.getBoolean("redis.enabled", false);
         String redisHost = configuration.getString("redis.host");
         this.REDIS_HOST = redisHost != null ? redisHost : "127.0.0.1";

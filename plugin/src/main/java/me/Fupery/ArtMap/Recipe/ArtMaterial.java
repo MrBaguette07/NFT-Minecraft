@@ -4,6 +4,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 
+import me.Fupery.ArtMap.ArtMap;
 import me.Fupery.ArtMap.api.Config.Lang;
 
 public enum ArtMaterial {
@@ -45,6 +46,13 @@ public enum ArtMaterial {
                 .name(Lang.ITEM_NAME_SPONGE)
                 .tooltip(Lang.Array.TOOL_SPONGE);
 
+        // Les recettes peuvent etre retirees par configuration : les objets ne
+        // s'obtiennent alors que par /peintures give ou le menu d'administration.
+        if (ArtMap.instance().getConfiguration().DISABLE_CRAFTING) {
+            ArtMap.instance().getLogger()
+                    .info("Artisanat desactive : les recettes chevalet, toile et pinceau ne sont pas enregistrees.");
+            return;
+        }
         for (ArtMaterial material : values()) material.artItem.addRecipe();
     }
 
