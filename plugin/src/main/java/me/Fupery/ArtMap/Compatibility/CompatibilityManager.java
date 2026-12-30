@@ -31,6 +31,7 @@ import me.Fupery.ArtMap.Compatibility.impl.PlotSquared7Compat;
 import me.Fupery.ArtMap.Compatibility.impl.RedProtectCompat;
 import me.Fupery.ArtMap.Compatibility.impl.ResidenceCompat;
 import me.Fupery.ArtMap.Compatibility.impl.SabreFactionsCompat;
+import me.Fupery.ArtMap.Compatibility.impl.SuperiorSkyblockCompat;
 import me.Fupery.ArtMap.Compatibility.impl.TownyCompat;
 import me.Fupery.ArtMap.Compatibility.impl.USkyBlockCompat;
 import me.Fupery.ArtMap.Compatibility.impl.WorldGuardCompat;
@@ -66,6 +67,7 @@ public class CompatibilityManager implements RegionHandler {
         loadRegionHandler("ASkyBlock",ASkyBlockCompat.class, "ASkyBlock");
         loadRegionHandler("uSkyBlock",USkyBlockCompat.class, "uSkyBlock");
         loadRegionHandler("BentoBox",BentoBoxCompat.class, "BentoBox/BSkyBlock");
+        loadRegionHandler("SuperiorSkyblock2",SuperiorSkyblockCompat.class, "SuperiorSkyblock2");
         loadRegionHandler("PlotSquared",PlotSquared4Compat.class, "Plot Squared 4", new Version(4), new Version(5));
         loadRegionHandler("PlotSquared",PlotSquared5Compat.class, "Plot Squared 5", new Version(5), new Version(6));
         loadRegionHandler("PlotSquared",PlotSquared6Compat.class, "Plot Squared 6", new Version(6), new Version(7));

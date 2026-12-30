@@ -26,6 +26,8 @@ public class Configuration {
     public final boolean DISABLE_CRAFTING;
     /** Si vrai, les joueurs ne peuvent plus dupliquer une oeuvre sur une carte vierge. */
     public final boolean DISABLE_ARTWORK_COPY;
+    /** Si vrai, un chevalet ne se pose que sur une ile (SuperiorSkyblock2), jamais sur un serveur sans iles. */
+    public final boolean EASEL_ISLANDS_ONLY;
     /** Synchronisation des oeuvres entre serveurs via Redis. */
     public final boolean REDIS_ENABLED;
     public final String  REDIS_HOST;
@@ -57,6 +59,7 @@ public class Configuration {
 		this.BLACKLIST = configuration.getString("blacklist");
         this.DISABLE_CRAFTING = configuration.getBoolean("disableCrafting", false);
         this.DISABLE_ARTWORK_COPY = configuration.getBoolean("disableArtworkCopy", false);
+        this.EASEL_ISLANDS_ONLY = configuration.getBoolean("easelIslandsOnly", false);
         this.REDIS_ENABLED = configuration.getBoolean("redis.enabled", false);
         String redisHost = configuration.getString("redis.host");
         this.REDIS_HOST = redisHost != null ? redisHost : "127.0.0.1";

@@ -26,6 +26,7 @@
 		<!-- plugin compatibility -->
 		<module>compatibility/ASkyBlock</module>
 		<module>compatibility/BentoBox</module>
+		<module>compatibility/SuperiorSkyblock</module>
 		<module>compatibility/CMI</module>
 		<module>compatibility/Essentials</module>
 		<module>compatibility/Factions</module>
@@ -62,6 +63,10 @@
 		<repository>
 			<id>jitpack.io</id>
 			<url>https://jitpack.io</url>
+		</repository>
+		<repository>
+			<id>bg-repo</id>
+			<url>https://repo.bg-software.com/repository/api/</url>
 		</repository>
 		<repository>
 			<id>citizen</id>

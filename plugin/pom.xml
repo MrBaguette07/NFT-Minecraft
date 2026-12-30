@@ -245,6 +245,11 @@
 		</dependency>
 		<dependency>
 			<groupId>com.gitlab.blockstack</groupId>
+			<artifactId>SuperiorSkyblock</artifactId>
+			<version>3.9.24</version>
+		</dependency>
+		<dependency>
+			<groupId>com.gitlab.blockstack</groupId>
 			<artifactId>CMI</artifactId>
 			<version>3.9.24</version>
 		</dependency>

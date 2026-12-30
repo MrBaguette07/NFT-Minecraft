@@ -53,6 +53,10 @@ disableCrafting: false
 #aussi bien dans la table de craft que dans la table de cartographie.
 disableArtworkCopy: false
 
+#Si true, un chevalet ne se pose que sur une ile SuperiorSkyblock2.
+#Sur un serveur sans iles, comme un spawn, seuls les operateurs peuvent en poser.
+easelIslandsOnly: false
+
 #Synchronisation des oeuvres entre serveurs via Redis.
 #Chaque serveur publie ses sauvegardes, suppressions et renommages sur un canal
 #commun et applique ceux des autres. Laisser 'enabled: false' pour un serveur seul.

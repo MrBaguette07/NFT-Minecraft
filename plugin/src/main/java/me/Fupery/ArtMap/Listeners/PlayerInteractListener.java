@@ -76,6 +76,12 @@ class PlayerInteractListener implements RegisteredListener {
         Location baseLocation = event.getClickedBlock().getLocation().clone().add(.5, 1.25, .5);
         Location easelLocation = event.getClickedBlock().getLocation().clone().add(0, 2, 0);
         CompatibilityManager compat = ArtMap.instance().getCompatManager();
+        if (ArtMap.instance().getConfiguration().EASEL_ISLANDS_ONLY && !player.isOp()
+                && !compat.isPluginLoaded("SuperiorSkyblock2")) {
+            Lang.ActionBar.INVALID_POS.send(player);
+            EaselEffect.USE_DENIED.playEffect(baseLocation);
+            return;
+        }
         if (!player.hasPermission("peintures.artist") || !compat.checkBuildAllowed(player, baseLocation)
                 || !compat.checkBuildAllowed(player, easelLocation)) {
             Lang.ActionBar.NO_PERM_ACTION.send(player);
