@@ -1,16 +1,28 @@
 package me.Fupery.ArtMap.IO.Redis;
 
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
 
 import me.Fupery.ArtMap.ArtMap;
-import me.Fupery.ArtMap.IO.CompressedMap;
-import me.Fupery.ArtMap.IO.MapArt;
-import me.Fupery.ArtMap.IO.Database.Map;
+import me.Fupery.ArtMap.IO.Database.EtatOeuvre;
+import me.Fupery.ArtMap.IO.Database.SyncTable;
 import me.Fupery.ArtMap.api.Config.Configuration;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
@@ -19,253 +31,342 @@ import redis.clients.jedis.JedisPubSub;
 import redis.clients.jedis.exceptions.JedisException;
 
 /**
- * Synchronise les oeuvres d'art entre les serveurs du reseau via Redis.
+ * Garde les peintures identiques sur tous les serveurs du reseau.
  *
- * Chaque serveur publie ses sauvegardes, suppressions et renommages sur un
- * canal commun, et applique les messages recus des autres serveurs a sa propre
- * base locale. La base SQLite de chaque serveur reste la copie de travail :
- * Redis ne sert qu'a propager les changements.
+ * Redis conserve le dernier etat connu de chaque peinture et sa version. Apres
+ * un changement, le serveur publie le nouvel etat puis previent les autres, qui
+ * le recuperent aussitot. Ce message ne sert qu'a aller vite : a la connexion
+ * puis regulierement, chaque serveur compare toutes ses versions a celles de
+ * Redis, prend ce qui est plus recent et envoie ce qui manque. Un redemarrage,
+ * une coupure ou un Redis vide se rattrapent donc tout seuls.
+ *
+ * La base SQLite locale reste la copie de travail : sans Redis, le jeu continue.
  */
 public class RedisSync {
 
-    /** Canal pub/sub sur lequel transitent les evenements d'oeuvres. */
-    public static final String CANAL = "peintures:oeuvres";
-    /** Prefixe des cles stockant les oeuvres. */
-    public static final String PREFIXE = "peintures:oeuvre:";
+    /** Etat complet de chaque peinture, par numero de carte. */
+    static final String ETATS = "peintures:v2:etats";
+    /** Version de chaque peinture, par numero de carte. */
+    static final String VERSIONS = "peintures:v2:versions";
+    /** Canal qui annonce les changements, sous la forme "numero serveur". */
+    static final String CANAL = "peintures:v2:canal";
+
+    /** N'ecrit que si la version est plus recente que celle de Redis. */
+    private static final String PUBLIER = "local v = redis.call('HGET', KEYS[2], ARGV[1])\n"
+            + "if v and tonumber(v) >= tonumber(ARGV[2]) then return 0 end\n"
+            + "redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])\n"
+            + "redis.call('HSET', KEYS[2], ARGV[1], ARGV[2])\n"
+            + "redis.call('PUBLISH', ARGV[4], ARGV[1] .. ' ' .. ARGV[5])\n"
+            + "return 1";
+
+    private static final int COMPARAISON_SECONDES = 30;
+    private static final int RECONNEXION_MS = 5_000;
+    private static final int LOT = 500;
 
     private final JedisPool pool;
     private final String serverId;
+    private final SyncTable table;
+    private final Consumer<EtatOeuvre> surChangement;
+    private final Logger journal;
     private final Gson gson = new Gson();
-    private final AtomicBoolean actif = new AtomicBoolean(true);
-    private JedisPubSub souscription;
+    /** Un seul thread : les changements partent et s'appliquent dans l'ordre. */
+    private final ScheduledExecutorService file;
+    private final Thread ecoute;
+    private volatile boolean actif = true;
+    private volatile JedisPubSub souscription;
+    /** Evite de repeter le meme avertissement tant que Redis ne repond pas. */
+    private volatile boolean enPanne = false;
+    /** Peintures annoncees par les autres serveurs, pas encore recuperees. */
+    private final Set<String> annonces = ConcurrentHashMap.newKeySet();
+    /** Confine a {@link #file}. */
+    private boolean dejaConnecte = false;
+    /** Etats illisibles deja signales, avec leur version. Confine a {@link #file}. */
+    private final Map<Integer, Long> illisibles = new HashMap<>();
 
-    private RedisSync(JedisPool pool, String serverId) {
+    public RedisSync(JedisPool pool, String serverId, SyncTable table, Consumer<EtatOeuvre> surChangement, Logger journal) {
         this.pool = pool;
         this.serverId = serverId;
+        this.table = table;
+        this.surChangement = surChangement;
+        this.journal = journal;
+        this.file = Executors.newSingleThreadScheduledExecutor(tache -> demon(tache, "Peintures-Synchro"));
+        this.ecoute = demon(this::ecouter, "Peintures-Ecoute");
+    }
+
+    private static Thread demon(Runnable tache, String nom) {
+        Thread thread = new Thread(tache, nom);
+        thread.setDaemon(true);
+        return thread;
     }
 
     /**
-     * Cree la synchronisation si elle est activee dans la configuration.
+     * Cree la synchronisation si elle est activee dans la configuration. Si
+     * Redis ne repond pas encore, elle se connectera des qu'il sera disponible.
      *
-     * @param plugin Le plugin.
-     * @param config La configuration chargee.
-     * @return La synchronisation, ou null si elle est desactivee ou si la
-     *         connexion a Redis echoue. Dans ce cas le plugin fonctionne
-     *         normalement, sans synchronisation.
+     * @param plugin        Le plugin.
+     * @param config        La configuration chargee.
+     * @param table         Les versions des peintures locales.
+     * @param surChangement Appele pour chaque changement recu d'un autre serveur,
+     *                      hors du thread principal.
+     * @return La synchronisation, ou null si elle est desactivee.
      */
-    public static RedisSync create(ArtMap plugin, Configuration config) {
+    public static RedisSync create(ArtMap plugin, Configuration config, SyncTable table,
+            Consumer<EtatOeuvre> surChangement) {
         if (!config.REDIS_ENABLED) {
             return null;
         }
-        try {
-            JedisPoolConfig poolConfig = new JedisPoolConfig();
-            poolConfig.setMaxTotal(8);
-            poolConfig.setMaxIdle(4);
-            JedisPool pool = new JedisPool(poolConfig, config.REDIS_HOST, config.REDIS_PORT, 2000,
-                    config.REDIS_PASSWORD, config.REDIS_DATABASE, null);
-            // Verifie la connexion avant d'annoncer que la synchronisation est active.
-            try (Jedis jedis = pool.getResource()) {
-                jedis.ping();
+        JedisPoolConfig poolConfig = new JedisPoolConfig();
+        poolConfig.setMaxTotal(4);
+        JedisPool pool = new JedisPool(poolConfig, config.REDIS_HOST, config.REDIS_PORT, 2000,
+                config.REDIS_PASSWORD, config.REDIS_DATABASE, null);
+        RedisSync sync = new RedisSync(pool, config.REDIS_SERVER_ID, table, surChangement, plugin.getLogger());
+        sync.demarrer(COMPARAISON_SECONDES);
+        return sync;
+    }
+
+    public void demarrer(int secondesEntreComparaisons) {
+        ecoute.start();
+        file.scheduleWithFixedDelay(() -> proteger(this::comparer), secondesEntreComparaisons, secondesEntreComparaisons,
+                TimeUnit.SECONDS);
+    }
+
+    /**
+     * Annonce qu'une peinture locale vient de changer. Rend la main aussitot :
+     * une panne de Redis ne doit jamais bloquer le jeu.
+     *
+     * @param id Le numero de la carte.
+     */
+    public void signaler(int id) {
+        enfiler(() -> {
+            // Pendant une panne, inutile d'attendre Redis pour chaque peinture :
+            // la prochaine comparaison enverra tout.
+            if (!enPanne && !publier(id)) {
+                recuperer(Collections.singleton(String.valueOf(id)), true);
             }
-            RedisSync sync = new RedisSync(pool, config.REDIS_SERVER_ID);
-            sync.ecouter(plugin);
-            plugin.getLogger().info("Synchronisation Redis activee sur " + config.REDIS_HOST + ":" + config.REDIS_PORT
-                    + " (serveur " + config.REDIS_SERVER_ID + ")");
-            return sync;
+        });
+    }
+
+    private void ecouter() {
+        while (actif) {
+            try (Jedis jedis = pool.getResource()) {
+                JedisPubSub abonnement = new JedisPubSub() {
+                    @Override
+                    public void onSubscribe(String canal, int nombre) {
+                        // Abonne d'abord, comparaison ensuite : rien ne se perd entre les deux.
+                        enfiler(RedisSync.this::comparer);
+                    }
+
+                    @Override
+                    public void onMessage(String canal, String message) {
+                        String[] parties = message.split(" ", 2);
+                        if (parties.length == 2 && !serverId.equals(parties[1])) {
+                            annonces.add(parties[0]);
+                            enfiler(RedisSync.this::recupererAnnonces);
+                        }
+                    }
+                };
+                souscription = abonnement;
+                if (actif) {
+                    jedis.subscribe(abonnement, CANAL);
+                }
+            } catch (JedisException e) {
+                signalerPanne(e);
+            } catch (RuntimeException e) {
+                journal.log(Level.SEVERE, "Ecoute des peintures interrompue, nouvelle tentative.", e);
+            }
+            if (actif) {
+                try {
+                    Thread.sleep(RECONNEXION_MS);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Une rafale d'annonces est traitee en une seule fois. */
+    private void recupererAnnonces() throws SQLException {
+        List<String> ids = new ArrayList<>(annonces);
+        annonces.removeAll(ids);
+        recuperer(ids, false);
+    }
+
+    private interface Tache {
+        void executer() throws SQLException;
+    }
+
+    private void enfiler(Tache tache) {
+        try {
+            file.execute(() -> proteger(tache));
+        } catch (RejectedExecutionException e) {
+            // Arret en cours : la version est deja en base, la comparaison du
+            // prochain demarrage fera le reste.
+        }
+    }
+
+    /** Une erreur ne doit jamais arreter la file ni la comparaison reguliere. */
+    private void proteger(Tache tache) {
+        try {
+            tache.executer();
         } catch (JedisException e) {
-            plugin.getLogger().log(Level.WARNING,
-                    "Connexion a Redis impossible, la synchronisation des oeuvres est desactivee.", e);
+            signalerPanne(e);
+        } catch (SQLException | RuntimeException e) {
+            journal.log(Level.SEVERE, "Synchronisation des peintures en erreur, nouvel essai bientot.", e);
+        }
+    }
+
+    private void signalerPanne(JedisException e) {
+        if (actif && !enPanne) {
+            enPanne = true;
+            journal.log(Level.WARNING, "Redis ne repond pas, les peintures seront synchronisees a son retour : "
+                    + e.getMessage());
+        }
+    }
+
+    /**
+     * Compare toutes les versions locales a celles de Redis, dans les deux sens.
+     */
+    private void comparer() throws SQLException {
+        Map<String, String> distantes;
+        try (Jedis jedis = pool.getResource()) {
+            distantes = jedis.hgetAll(VERSIONS);
+        }
+        if (!dejaConnecte || enPanne) {
+            journal.info(dejaConnecte ? "Redis repond a nouveau."
+                    : "Synchronisation des peintures active (serveur " + serverId + ").");
+            dejaConnecte = true;
+            enPanne = false;
+        }
+        Map<Integer, Long> locales = table.versions();
+        Set<String> aRecuperer = new HashSet<>();
+        for (Map.Entry<String, String> distante : distantes.entrySet()) {
+            int id = Integer.parseInt(distante.getKey());
+            long version = Long.parseLong(distante.getValue());
+            Long locale = locales.get(id);
+            if ((locale == null || version > locale) && !Long.valueOf(version).equals(illisibles.get(id))) {
+                aRecuperer.add(distante.getKey());
+            }
+        }
+        int recues = recuperer(aRecuperer, false);
+        List<Integer> aEnvoyer = new ArrayList<>();
+        for (Map.Entry<Integer, Long> locale : locales.entrySet()) {
+            String distante = distantes.get(String.valueOf(locale.getKey()));
+            if (distante == null || locale.getValue() > Long.parseLong(distante)) {
+                aEnvoyer.add(locale.getKey());
+            }
+        }
+        table.adopter(aEnvoyer);
+        int envoyees = 0;
+        List<String> refusees = new ArrayList<>();
+        for (int id : aEnvoyer) {
+            if (publier(id)) {
+                envoyees++;
+            } else {
+                refusees.add(String.valueOf(id));
+            }
+        }
+        recuperer(refusees, true);
+        if (recues > 0 || envoyees > 0) {
+            journal.info("Peintures synchronisees : " + recues + " recues, " + envoyees + " envoyees.");
+        }
+    }
+
+    /**
+     * Envoie l'etat actuel d'une peinture. Il est relu en base au moment de
+     * l'envoi, donc plusieurs changements rapproches donnent le bon resultat.
+     *
+     * @return Faux si un autre serveur a fait mieux, ou exactement en meme temps.
+     *         Redis tranche : il faut alors recuperer son etat.
+     */
+    private boolean publier(int id) throws SQLException {
+        EtatOeuvre etat = table.lire(id).depuis(serverId);
+        List<String> cles = new ArrayList<>();
+        cles.add(ETATS);
+        cles.add(VERSIONS);
+        List<String> valeurs = new ArrayList<>();
+        valeurs.add(String.valueOf(id));
+        valeurs.add(String.valueOf(etat.getVersion()));
+        valeurs.add(gson.toJson(etat));
+        valeurs.add(CANAL);
+        valeurs.add(serverId);
+        try (Jedis jedis = pool.getResource()) {
+            return Long.valueOf(1L).equals(jedis.eval(PUBLIER, cles, valeurs));
+        }
+    }
+
+    /**
+     * Lit des etats dans Redis et les applique a la base locale.
+     *
+     * @return Le nombre de peintures reellement modifiees.
+     */
+    private int recuperer(Collection<String> ids, boolean aEgalite) throws SQLException {
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        List<String> champs = new ArrayList<>(ids);
+        List<EtatOeuvre> etats = new ArrayList<>();
+        try (Jedis jedis = pool.getResource()) {
+            for (int debut = 0; debut < champs.size(); debut += LOT) {
+                List<String> lot = champs.subList(debut, Math.min(debut + LOT, champs.size()));
+                List<String> bruts = jedis.hmget(ETATS, lot.toArray(new String[0]));
+                for (int i = 0; i < lot.size(); i++) {
+                    EtatOeuvre etat = decoder(jedis, lot.get(i), bruts.get(i));
+                    if (etat != null && !(aEgalite && serverId.equals(etat.getServeur()))) {
+                        etats.add(etat);
+                    }
+                }
+            }
+        }
+        List<EtatOeuvre> appliques = table.appliquer(etats, aEgalite);
+        for (EtatOeuvre etat : appliques) {
+            surChangement.accept(etat);
+        }
+        return appliques.size();
+    }
+
+    /** @return L'etat, ou null s'il est inutilisable. Signale une seule fois par version. */
+    private EtatOeuvre decoder(Jedis jedis, String champ, String brut) {
+        try {
+            EtatOeuvre etat = gson.fromJson(brut, EtatOeuvre.class);
+            if (etat == null) {
+                throw new IllegalArgumentException("etat absent");
+            }
+            etat.verifier();
+            if (etat.getId() != Integer.parseInt(champ)) {
+                throw new IllegalArgumentException("numero de carte incoherent");
+            }
+            return etat;
+        } catch (RuntimeException e) {
+            String version = jedis.hget(VERSIONS, champ);
+            if (version != null) {
+                illisibles.put(Integer.parseInt(champ), Long.parseLong(version));
+            }
+            journal.log(Level.WARNING, "Peinture " + champ + " illisible dans Redis, ignoree : " + e.getMessage());
             return null;
         }
     }
 
     /**
-     * Ouvre l'abonnement au canal dans un thread dedie. L'appel a subscribe()
-     * est bloquant, il ne peut donc pas tourner sur le thread principal.
-     */
-    private void ecouter(ArtMap plugin) {
-        this.souscription = new JedisPubSub() {
-            @Override
-            public void onMessage(String canal, String message) {
-                traiter(message);
-            }
-        };
-        plugin.getScheduler().ASYNC.run(() -> {
-            while (actif.get()) {
-                try (Jedis jedis = pool.getResource()) {
-                    jedis.subscribe(souscription, CANAL);
-                } catch (JedisException e) {
-                    if (!actif.get()) {
-                        return;
-                    }
-                    plugin.getLogger().log(Level.WARNING, "Abonnement Redis interrompu, nouvelle tentative dans 10s.",
-                            e);
-                    try {
-                        Thread.sleep(10_000L);
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                        return;
-                    }
-                }
-            }
-        });
-    }
-
-    /**
-     * Applique un message recu d'un autre serveur a la base locale.
-     */
-    private void traiter(String brut) {
-        ArtworkMessage message;
-        try {
-            message = gson.fromJson(brut, ArtworkMessage.class);
-        } catch (JsonSyntaxException e) {
-            ArtMap.instance().getLogger().log(Level.WARNING, "Message Redis illisible ignore.", e);
-            return;
-        }
-        if (message == null || message.getServeur() == null) {
-            return;
-        }
-        // Un serveur ignore ses propres publications.
-        if (serverId.equals(message.getServeur())) {
-            return;
-        }
-        try {
-            switch (message.getType()) {
-                case SAUVEGARDE:
-                    appliquerSauvegarde(message);
-                    break;
-                case SUPPRESSION:
-                    appliquerSuppression(message);
-                    break;
-                case RENOMMAGE:
-                    appliquerRenommage(message);
-                    break;
-            }
-        } catch (Exception e) {
-            ArtMap.instance().getLogger().log(Level.SEVERE,
-                    "Echec de l'application d'un changement recu de " + message.getServeur(), e);
-        }
-    }
-
-    private void appliquerSauvegarde(ArtworkMessage message) throws Exception {
-        byte[] donnees = message.getDonnees();
-        if (donnees == null) {
-            return;
-        }
-        MapArt art = new MapArt(message.getId(), message.getTitre(),
-                java.util.UUID.fromString(message.getArtiste()), message.getNomArtiste(), message.getDate());
-        CompressedMap carte = new CompressedMap(message.getId(), java.util.Arrays.hashCode(donnees), donnees);
-
-        // L'ecriture de la carte doit se faire sur le thread principal : elle
-        // touche aux MapView du serveur.
-        ArtMap.instance().getScheduler().SYNC.run(() -> {
-            try {
-                Optional<MapArt> existante = ArtMap.instance().getArtDatabase().getArtwork(message.getId());
-                if (existante.isPresent()) {
-                    ArtMap.instance().getArtDatabase().deleteArtwork(existante.get());
-                }
-                ArtMap.instance().getArtDatabase().saveArtwork(art, carte);
-                new Map(message.getId()).setMap(carte.decompressMap(), true);
-            } catch (Exception e) {
-                ArtMap.instance().getLogger().log(Level.SEVERE,
-                        "Echec de l'enregistrement local de l'oeuvre " + message.getTitre(), e);
-            }
-        });
-    }
-
-    private void appliquerSuppression(ArtworkMessage message) {
-        ArtMap.instance().getScheduler().SYNC.run(() -> {
-            try {
-                Optional<MapArt> art = ArtMap.instance().getArtDatabase().getArtwork(message.getId());
-                if (art.isPresent()) {
-                    ArtMap.instance().getArtDatabase().deleteArtwork(art.get());
-                }
-            } catch (Exception e) {
-                ArtMap.instance().getLogger().log(Level.SEVERE,
-                        "Echec de la suppression locale de l'oeuvre " + message.getTitre(), e);
-            }
-        });
-    }
-
-    private void appliquerRenommage(ArtworkMessage message) {
-        ArtMap.instance().getScheduler().SYNC.run(() -> {
-            try {
-                Optional<MapArt> art = ArtMap.instance().getArtDatabase().getArtwork(message.getId());
-                if (art.isPresent()) {
-                    ArtMap.instance().getArtDatabase().renameArtwork(art.get(), message.getTitre());
-                }
-            } catch (Exception e) {
-                ArtMap.instance().getLogger().log(Level.SEVERE,
-                        "Echec du renommage local de l'oeuvre " + message.getTitre(), e);
-            }
-        });
-    }
-
-    /**
-     * Publie une oeuvre sauvegardee vers les autres serveurs.
-     *
-     * @param art  L'oeuvre sauvegardee.
-     * @param map  L'image compressee de l'oeuvre.
-     */
-    public void publierSauvegarde(MapArt art, CompressedMap map) {
-        publier(ArtworkMessage.sauvegarde(serverId, art, map), art.getMapId(), false);
-    }
-
-    /**
-     * Publie la suppression d'une oeuvre vers les autres serveurs.
-     *
-     * @param art L'oeuvre supprimee.
-     */
-    public void publierSuppression(MapArt art) {
-        publier(ArtworkMessage.suppression(serverId, art), art.getMapId(), true);
-    }
-
-    /**
-     * Publie le renommage d'une oeuvre vers les autres serveurs.
-     *
-     * @param art         L'oeuvre portant son nouveau titre.
-     * @param ancienTitre Le titre precedent.
-     */
-    public void publierRenommage(MapArt art, String ancienTitre) {
-        publier(ArtworkMessage.renommage(serverId, art, ancienTitre), art.getMapId(), false);
-    }
-
-    /**
-     * Ecrit l'oeuvre dans Redis et notifie les autres serveurs. L'envoi est
-     * asynchrone : une panne de Redis ne doit jamais bloquer le jeu.
-     *
-     * @param message  Le message a publier.
-     * @param id       L'identifiant de l'oeuvre concernee.
-     * @param supprime Vrai s'il faut retirer la cle plutot que l'ecrire.
-     */
-    private void publier(ArtworkMessage message, int id, boolean supprime) {
-        String charge = gson.toJson(message);
-        ArtMap.instance().getScheduler().ASYNC.run(() -> {
-            try (Jedis jedis = pool.getResource()) {
-                if (supprime) {
-                    jedis.del(PREFIXE + id);
-                } else {
-                    jedis.set(PREFIXE + id, charge);
-                }
-                jedis.publish(CANAL, charge);
-            } catch (JedisException e) {
-                ArtMap.instance().getLogger().log(Level.WARNING,
-                        "Publication Redis impossible, l'oeuvre reste enregistree localement.", e);
-            }
-        });
-    }
-
-    /**
-     * Ferme l'abonnement et le pool de connexions.
+     * Envoie les derniers changements puis ferme les connexions.
      */
     public void close() {
-        actif.set(false);
-        if (souscription != null && souscription.isSubscribed()) {
+        actif = false;
+        JedisPubSub abonnement = souscription;
+        if (abonnement != null && abonnement.isSubscribed()) {
             try {
-                souscription.unsubscribe();
+                abonnement.unsubscribe();
             } catch (JedisException e) {
-                // La connexion est peut-etre deja tombee, rien a faire de plus.
+                // La connexion est deja tombee, rien a faire de plus.
             }
+        }
+        ecoute.interrupt();
+        file.shutdown();
+        try {
+            if (!file.awaitTermination(5, TimeUnit.SECONDS)) {
+                file.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
         pool.close();
     }

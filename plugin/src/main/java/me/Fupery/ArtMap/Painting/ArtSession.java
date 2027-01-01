@@ -205,6 +205,13 @@ public class ArtSession implements IArtSession {
         return this.inventory != null;
     }
 
+    /**
+     * @return Le numero de la carte en train d'etre peinte.
+     */
+    public int getMapId() {
+        return map.getMapId();
+    }
+
     public Easel getEasel() {
         return easel;
     }

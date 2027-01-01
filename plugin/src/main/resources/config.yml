@@ -58,8 +58,9 @@ disableArtworkCopy: false
 easelIslandsOnly: false
 
 #Synchronisation des oeuvres entre serveurs via Redis.
-#Chaque serveur publie ses sauvegardes, suppressions et renommages sur un canal
-#commun et applique ceux des autres. Laisser 'enabled: false' pour un serveur seul.
+#Oeuvres signees, toiles en cours, suppressions et renommages passent d'un serveur
+#a l'autre aussitot. Un serveur eteint ou coupe de Redis rattrape tout a son retour.
+#Laisser 'enabled: false' pour un serveur seul.
 redis:
   enabled: false
   host: 127.0.0.1

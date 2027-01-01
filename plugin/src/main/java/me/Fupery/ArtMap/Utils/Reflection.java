@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.map.MapView;
 
 public class Reflection {
@@ -124,6 +125,28 @@ public class Reflection {
         return colors;
     }
 
+    /**
+     * Cree une carte vierge avec un numero choisi. Bukkit ne sait creer une carte
+     * qu'avec le prochain numero libre, or une peinture doit porter le meme
+     * numero sur tous les serveurs.
+     *
+     * @param monde Le monde des cartes.
+     * @param id    Le numero voulu, qui ne doit pas deja exister.
+     */
+    public void creerCarte(World monde, int id) throws ReflectiveOperationException {
+        Object niveau = monde.getClass().getMethod("getHandle").invoke(monde);
+        ClassLoader serveur = niveau.getClass().getClassLoader();
+        String paquet = "net.minecraft.world.level.saveddata.maps.";
+        Class<?> classeDonnees = Class.forName(paquet + "MapItemSavedData", true, serveur);
+        Class<?> classeNumero = Class.forName(paquet + "MapId", true, serveur);
+        Method dimension = niveau.getClass().getMethod("dimension");
+        Object donnees = classeDonnees.getMethod("createFresh", double.class, double.class, byte.class,
+                boolean.class, boolean.class, dimension.getReturnType())
+                .invoke(null, 0d, 0d, (byte) 4, false, false, dimension.invoke(niveau));
+        niveau.getClass().getMethod("setMapData", classeNumero, classeDonnees)
+                .invoke(niveau, classeNumero.getConstructor(int.class).newInstance(id), donnees);
+    }
+
     public void setWorldMap(MapView mapView, byte[] colors) throws NoSuchFieldException, IllegalAccessException {
             mapView.setCenterX(-999999);
             mapView.setCenterZ(-999999);
@@ -137,5 +160,19 @@ public class Reflection {
             }
 
             mapView.setScale(MapView.Scale.FARTHEST);
+            marquerAEnregistrer(worldMap);
+    }
+
+    /**
+     * Sans cela le serveur ignore que la carte a change et ne l'ecrit pas sur
+     * le disque : le dessin precedent reviendrait au redemarrage.
+     */
+    private void marquerAEnregistrer(Object worldMap) {
+        try {
+            worldMap.getClass().getMethod("setDirty").invoke(worldMap);
+        } catch (ReflectiveOperationException e) {
+            // Nom different sur les anciennes versions : la base des peintures
+            // redessinera la carte a son prochain chargement.
+        }
     }
 }

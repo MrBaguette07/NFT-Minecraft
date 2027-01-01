@@ -11,7 +11,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -37,6 +36,7 @@ import me.Fupery.ArtMap.IO.Redis.RedisSync;
 public final class Database implements IDatabase {
     private final ArtTable artworks;
     private final MapTable maps;
+    private final SyncTable versions;
     private BukkitTask autosaveTask;
 
     public Database(Plugin plugin) throws SQLException {
@@ -44,7 +44,8 @@ public final class Database implements IDatabase {
         database = new SQLiteDatabase(new File(plugin.getDataFolder(), "Art.db"));
         artworks = new ArtTable(database);
         maps = new MapTable(database);
-        database.initialize(artworks, maps);
+        versions = new SyncTable(database);
+        database.initialize(artworks, maps, versions);
         int delay = ArtMap.instance().getConfiguration().ARTWORK_AUTO_SAVE;
         this.autosaveTask = ArtMap.instance().getScheduler().ASYNC.runTimer(AUTO_SAVE , delay, delay);
     }
@@ -131,7 +132,7 @@ public final class Database implements IDatabase {
 						CompressedMap map = CompressedMap.compress(copy.getOriginalId(), newView);
 						maps.updateMap(map);
 						this.deleteInProgressArt(new Map(copy.getMapId())); // recycle the copy
-						publierSync(sync -> sync.publierSauvegarde(mapArt.get(), map));
+						signaler(map.getId());
 						return mapArt.get();
 					}
                     throw new PermissionException(Lang.NO_PERM.get());
@@ -152,7 +153,7 @@ public final class Database implements IDatabase {
 		} else {
 			maps.addMap(map);
 		}
-		publierSync(sync -> sync.publierSauvegarde(artwork, map));
+		signaler(map.getId());
 		return artwork;
     }
     
@@ -174,6 +175,7 @@ public final class Database implements IDatabase {
 			maps.addMap(cMap);
 		}
         artworks.addArtwork(art);
+        signaler(cMap.getId());
     }
 
     /**
@@ -189,8 +191,11 @@ public final class Database implements IDatabase {
     public void deleteArtwork(MapArt art) throws SQLException, NoSuchFieldException, IllegalAccessException {
         artworks.deleteArtwork(art.getTitle());
         maps.deleteMap(art.getMapId());
-        art.getMap().setMap(new byte[Map.Size.MAX.value]);
-        publierSync(sync -> sync.publierSuppression(art));
+        signaler(art.getMapId());
+        Map map = art.getMap();
+        if (map.exists()) {
+            map.setMap(new byte[Map.Size.MAX.value]);
+        }
     }
 
     /**
@@ -206,24 +211,37 @@ public final class Database implements IDatabase {
     @Override
     public void renameArtwork(MapArt art, String title)
             throws SQLException, NoSuchFieldException, IllegalAccessException {
-		String ancienTitre = art.getTitle();
 		artworks.renameArtwork(art, title);
-		art.getMap().setMap(art.getMap().readData(), true);
-		publierSync(sync -> sync.publierRenommage(
-				new MapArt(art.getMapId(), title, art.getArtist(), art.getArtistName(), art.getDate()), ancienTitre));
+		signaler(art.getMapId());
+		Map map = art.getMap();
+		if (map.exists()) {
+			map.setMap(map.readData(), true);
+		}
     }
 
     /**
-     * Relaie un changement d'oeuvre aux autres serveurs si la synchronisation
-     * Redis est active. Sans elle, l'appel ne fait rien.
+     * Date un changement local puis l'annonce aux autres serveurs. La date est
+     * ecrite meme sans Redis : le changement partira a la prochaine connexion.
      *
-     * @param action L'action de publication a executer.
+     * @param id Le numero de la carte modifiee.
      */
-    private static void publierSync(Consumer<RedisSync> action) {
+    private void signaler(int id) throws SQLException {
+        versions.marquer(id);
+        CartesDuMonde cartes = ArtMap.instance().getCartesDuMonde();
+        if (cartes != null) {
+            cartes.changementLocal(id);
+        }
         RedisSync sync = ArtMap.instance().getRedisSync();
         if (sync != null) {
-            action.accept(sync);
+            sync.signaler(id);
         }
+    }
+
+    /**
+     * @return Les versions des peintures, pour la synchronisation entre serveurs.
+     */
+    public SyncTable getVersions() {
+        return versions;
     }
 
     /**
@@ -360,11 +378,15 @@ public final class Database implements IDatabase {
     @Override
     public void saveInProgressArt(Map map, byte[] data) throws SQLException, IOException {
         CompressedMap compressedMap = CompressedMap.compress(map.getMapId(), data);
-        if (maps.containsMap(map.getMapId())) {
-            maps.updateMap(compressedMap);
-        } else {
+        Integer ancienHash = maps.getHash(map.getMapId());
+        if (ancienHash == null) {
             maps.addMap(compressedMap);
-        } 
+        } else if (ancienHash.equals(compressedMap.getHash())) {
+            return; // rien de nouveau, inutile de reveiller les autres serveurs
+        } else {
+            maps.updateMap(compressedMap);
+        }
+        signaler(map.getMapId());
     }
 
     /**
@@ -381,6 +403,7 @@ public final class Database implements IDatabase {
         if(!artworks.getArtwork(map.getMapId()).isPresent()) {
             //map.setMap(Map.BLANK_MAP);
             maps.deleteMap(map.getMapId());
+            signaler(map.getMapId());
             //idQueue.offer(map.getMapId());
         }
     }

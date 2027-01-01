@@ -65,6 +65,10 @@ public class Map {
         }
     }
 
+    static World getWorld() {
+        return Bukkit.getServer().getWorld(ArtMap.instance().getConfiguration().WORLD);
+    }
+
     public Map cloneMap() throws SQLException, IOException, NoSuchFieldException, IllegalAccessException {
         World world = Bukkit.getServer().getWorld(ArtMap.instance().getConfiguration().WORLD);
         if (world == null) {

@@ -27,6 +27,7 @@ import me.Fupery.ArtMap.Easel.EaselOwnership;
 import me.Fupery.ArtMap.IO.Redis.RedisSync;
 import me.Fupery.ArtMap.Heads.HeadsCache;
 import me.Fupery.ArtMap.IO.PixelTableManager;
+import me.Fupery.ArtMap.IO.Database.CartesDuMonde;
 import me.Fupery.ArtMap.IO.Database.Database;
 import me.Fupery.ArtMap.IO.Database.IDatabase;
 import me.Fupery.ArtMap.IO.Legacy.DatabaseConverter;
@@ -66,6 +67,7 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 	private final ConcurrentMap<Location, Easel> easels;
 	private EaselOwnership easelOwnership;
 	private RedisSync redisSync;
+	private CartesDuMonde cartesDuMonde;
 	private Palette dyePalette;
 	private boolean recipesLoaded = false;
 	private boolean dbUpgradeNeeded;
@@ -148,6 +150,13 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 		return this.redisSync;
 	}
 
+	/**
+	 * @return Le gardien des cartes du monde, ou null avant la fin du demarrage.
+	 */
+	public CartesDuMonde getCartesDuMonde() {
+		return this.cartesDuMonde;
+	}
+
 	public PixelTableManager getPixelTable() {
 		return this.pixelTable;
 	}
@@ -191,7 +200,8 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 			protocolHandler = new ProtocolHandler();
 			artistHandler = new ArtistHandler();
 			dyePalette = compatManager.getPalette();
-			database = new Database(this);
+			Database base = new Database(this);
+			database = base;
 			dbUpgradeNeeded = this.checkIfDatabaseUpgradeNeeded();
 			this.getLogger().info(" MC version: " + bukkitVersion.toString() ) ;
 			if ((pixelTable = PixelTableManager.buildTables(this)) == null) {
@@ -220,7 +230,10 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 			// load the artist button cache
 			headsCache = new HeadsCache(this);
 			easelOwnership = new EaselOwnership(getDataFolder());
-			redisSync = RedisSync.create(this, config);
+			cartesDuMonde = new CartesDuMonde(base);
+			cartesDuMonde.demanderTout();
+			redisSync = RedisSync.create(this, config, base.getVersions(),
+					etat -> cartesDuMonde.demander(etat.getId()));
 		} catch( Exception e ) {
 			getLogger().log(Level.SEVERE,"Failure",e);
 			getPluginLoader().disablePlugin(this);
@@ -236,6 +249,9 @@ public class ArtMap extends JavaPlugin implements IArtMap {
 		if (redisSync != null) {
 			redisSync.close();
 			redisSync = null;
+		}
+		if (cartesDuMonde != null) {
+			cartesDuMonde.arreter();
 		}
 		if (easelOwnership != null) {
 			easelOwnership.save();

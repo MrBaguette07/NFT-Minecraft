@@ -1,7 +1,7 @@
 package me.Fupery.ArtMap.Listeners;
 
-import java.util.LinkedList;
 import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.logging.Level;
 
 import org.bukkit.event.EventHandler;
@@ -13,7 +13,8 @@ import me.Fupery.ArtMap.IO.Database.Map;
 
 public class MapInitializeListener extends BukkitRunnable implements RegisteredListener {
 
-    private static final Queue<Integer> mapQueue = new LinkedList<>();
+    // remplie par le thread principal, videe par une tache asynchrone
+    private static final Queue<Integer> mapQueue = new ConcurrentLinkedQueue<>();
     private static BukkitRunnable runnable = null;
 
     private synchronized void createRunner() {
@@ -49,7 +50,7 @@ public class MapInitializeListener extends BukkitRunnable implements RegisteredL
             try {
                 stop = 0;
                 if (!ArtMap.instance().getArtDatabase().containsArtwork(mapId))
-                    return;
+                    continue;
                 stop = 1;
                 Map map = new Map(mapId);
                 stop = 2;
